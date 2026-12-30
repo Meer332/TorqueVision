@@ -32,13 +32,18 @@ try:
         assert info["controlBottom"]<=h+1, f"Controls below viewport: {info}"
         execute("document.getElementById('startStop').click();document.querySelector('.gearButtons button:last-child').click();document.querySelector('[data-pedal=throttle]').scrollIntoView({block:'nearest'});")
         box=execute("let r=document.querySelector('[data-pedal=throttle]').getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}")
-        request(pre+"/actions",{"actions":[{"type":"pointer","id":"finger","parameters":{"pointerType":"touch"},"actions":[{"type":"pointerMove",**box,"duration":0,"origin":"viewport"},{"type":"pointerDown","button":0},{"type":"pause","duration":700}]}]})
+        request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchStart","touchPoints":[box]}})
+        time.sleep(.7)
         riding=execute("return {throttle,speed,rpm,gear}")
         print("  hold:",riding,flush=True)
         assert riding["throttle"]>50 and riding["speed"]>0 and riding["gear"]=="D",riding
-        request(pre+"/actions",{"actions":[{"type":"pointer","id":"finger","parameters":{"pointerType":"touch"},"actions":[{"type":"pointerUp","button":0}]}]})
-        time.sleep(.8)
-        assert execute("return throttle") == 0
+        request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchEnd","touchPoints":[]}})
+        for i in range(30):
+            release=execute("return {throttle, key:!!keys.KeyW,pointers:activePointers.size}")
+            if release["throttle"] == 0: break
+            time.sleep(.1)
+        print("  release:",release,flush=True)
+        assert release["throttle"] == 0 and not release["key"] and release["pointers"] == 0,release
         execute("document.getElementById('startStop').click()")
     request(pre,method="DELETE")
 finally:

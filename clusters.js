@@ -107,6 +107,7 @@ function applyCluster(name){
  document.getElementById("clusterName").textContent=name;
  document.getElementById("clusterSignature").textContent=p.title;
  if(typeof drawDials==="function")drawDials();
+ if(typeof CabinView!=="undefined")CabinView.setCar(name);
 }
 function applyDriveLook(mode){
  const p=ModeLooks[mode]||ModeLooks.Sport;
@@ -115,6 +116,7 @@ function applyDriveLook(mode){
  document.querySelector(".modeText").textContent=p.text;
  const el=document.getElementById("modeMeter");
  el.textContent=p.meter;
+ if(typeof CabinView!=="undefined")CabinView.setMode(mode);
 }
 // Called after the existing gauge elements are mounted.
 function decorateDial(svg,isRPM,scale){

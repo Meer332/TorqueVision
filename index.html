@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="animations.css">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="responsive.css">
+<link rel="stylesheet" href="interiors.css">
 
 </head>
 
@@ -54,7 +55,8 @@ Initializing ECU...
 
 </div>
 
-<div id="dashboard">
+<div id="dashboard" class="cabinEnabled">
+<canvas id="cabinCanvas" aria-hidden="true"></canvas>
 
 <!-- ================= LEFT PANEL ================= -->
 
@@ -104,7 +106,7 @@ TorqueVision
 <!-- ================= CENTER ================= -->
 
 <main class="cluster">
-<div class="clusterHeading"><span id="clusterName">Ferrari SF90</span><span id="clusterSignature">ROSSA · STRADA</span></div>
+<div class="clusterHeading"><span id="clusterName">Ferrari SF90</span><div class="cabinHeaderActions"><span id="clusterSignature" hidden>ROSSA · STRADA</span><span id="cabinMaterial">Carbon fibre</span><button type="button" id="cabinToggle" aria-label="Toggle cockpit interior view" aria-pressed="true">CABIN</button></div></div>
 
 <div class="warningBar">
 
@@ -301,7 +303,7 @@ ODO
 
 </div>
 
-<div class="smallRow">
+<div class="smallRow cabinLower">
 
 <!-- Fuel -->
 
@@ -363,6 +365,8 @@ ODO
 <span>Temp</span>
 
 </div>
+
+<div id="cabinWheelFrame"><canvas id="cabinWheel" tabindex="0" aria-label="Steering wheel, drag left or right to turn. Steering is visual only." title="Drag to turn the steering wheel"></canvas></div>
 
 <!-- Oil -->
 
@@ -494,7 +498,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.3</p>
+        <p><strong>Version</strong> 1.5</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 
@@ -515,6 +519,7 @@ START
 <script src="audio-profiles.js"></script>
 <script src="sounds.js"></script>
 <script src="clusters.js"></script>
+<script src="interiors.js"></script>
 <script src="physics.js"></script>
 <script src="cars.js"></script>
 <script src="engine.js"></script>

@@ -42,3 +42,7 @@ All 33 cars have individually tuned procedural four-stroke engine audio and orig
 ## v1.4.0 — all-analogue cockpit update
 
 All 33 cars have two working physical-style analogue instruments. Each car has a distinct combination of bezel geometry, needle profile, dial surface, tick treatment, scale sweep and color scheme. Each instrument is individually calibrated to the car's simulated speed and RPM range, with a fixed red zone and supplementary digital readouts. The drive-mode accents and the existing fuel, oil, temperature and voltage meters remain active. These are original car-inspired designs, not exact OEM clusters.
+
+## v1.5.0 — dedicated cabin interiors
+
+All 33 cars now load a dedicated original Canvas-rendered cockpit surround: individually selected dashboard architecture, upholstery, material texture, air vents, steering-wheel geometry, spokes, console, windshield rake and lighting. Every drive mode changes the cabin ambient illumination. The Cabin/Gauges switch toggles the art without altering the car, transmission, audio or gauges. The wheel can be dragged or moved with the left/right arrow keys and returns to centre; steering is cosmetic in this dashboard simulator. Designs are car-inspired artwork, not OEM replicas or photographs. All art is generated offline.

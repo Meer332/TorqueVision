@@ -1,0 +1,78 @@
+/* v1.5 cabin surround: existing instruments and touch controls stay above artwork. */
+#dashboard { position:relative; isolation:isolate; }
+#cabinCanvas {
+ position:absolute; inset:0 auto auto 0; width:100%; height:100dvh;
+ max-height:100%; display:block; z-index:-1; pointer-events:none;
+}
+#cabinCanvas[hidden], #cabinWheelFrame[hidden], #cabinMaterial[hidden], #clusterSignature[hidden] {display:none!important;}
+#dashboard.cabinEnabled {
+ background:#0b0e12;
+}
+#dashboard.cabinEnabled .left-panel .card {
+ background:linear-gradient(145deg,#0c1115da,#171b1fdb);
+ border-color:color-mix(in srgb,var(--cabin-metal) 29%,#222);
+ box-shadow:inset 0 1px 0 #ffffff12,0 6px 15px #0007;
+}
+#dashboard.cabinEnabled .right-panel {
+ background:linear-gradient(150deg,#0a0c10ce,#17191bdc);
+ border:1px solid color-mix(in srgb,var(--cabin-metal) 32%,#171719);
+ border-radius:12px;box-shadow:inset 0 1px 0 #ffffff09,0 4px 26px #0008;
+}
+#dashboard.cabinEnabled .gearbox,#dashboard.cabinEnabled .pedals {
+ background:#080b0fc9;border-color:color-mix(in srgb,var(--cabin-metal) 31%,#171719);
+}
+#dashboard.cabinEnabled .cluster {
+ background:transparent;
+}
+#dashboard.cabinEnabled .clusterHeading {
+ text-shadow:0 1px 4px #000;
+}
+.cabinHeaderActions {display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;flex-shrink:0;}
+#cabinMaterial {color:var(--cabin-stitch);font-size:clamp(8px,1vw,12px);font-family:Arial,sans-serif;white-space:nowrap;}
+#cabinToggle {
+ font:700 clamp(9px,1vw,12px) Arial,sans-serif;letter-spacing:.04em;color:#e2e7ec;
+ border:1px solid #68727e;border-radius:5px;background:#101419;
+ padding:5px 7px;white-space:nowrap;cursor:pointer;touch-action:manipulation;
+}
+#cabinToggle[aria-pressed=true]{border-color:var(--cabin-light);background:#0a1016;box-shadow:inset 0 0 8px color-mix(in srgb,var(--cabin-light) 24%,transparent);}
+#cabinWheelFrame {
+ display:flex; align-self:center; align-items:center; justify-content:center;
+ flex:0 0 31%; max-width:210px; aspect-ratio:1.24; min-width:0;
+ position:relative;
+}
+#cabinWheel { display:block; width:100%;height:100%;aspect-ratio:1.24;touch-action:none;cursor:grab; outline:none; }
+#cabinWheel:active {cursor:grabbing;}
+#cabinWheel:focus-visible {outline:1px dashed var(--cabin-light);outline-offset:2px;border-radius:12px;}
+#dashboard.cabinEnabled .cabinLower { align-items:center;gap:4px;position:relative; }
+#dashboard.cabinEnabled .cabinLower .miniGauge { flex:1 1 0;max-width:110px; }
+#dashboard.cabinEnabled .cabinLower .miniGauge .miniDial {max-width:90px;}
+#dashboard.cabinEnabled .cabinLower .miniGauge .miniValue {text-shadow:0 1px 4px #000;}
+#dashboard.cabinEnabled .cluster .warningBar {
+ background:linear-gradient(180deg,#080a0bea,#11181ce6);
+ border:1px solid color-mix(in srgb,var(--cabin-metal) 42%,#16191f);
+}
+#dashboard.cabinEnabled .cluster .display{
+ background:linear-gradient(180deg,#0a0e12,#06090ce9);
+ border-color:color-mix(in srgb,var(--cabin-metal) 32%,#1c252a);
+}
+#dashboard.cabinEnabled .cluster .gauge{filter:drop-shadow(0 4px 7px #0009);}
+#dashboard.cabinEnabled .left-panel .title{text-shadow:0 3px 6px #000;}
+#dashboard.cabinEnabled .pedalButton.held {box-shadow:inset 0 0 7px var(--cabin-light);}
+@media (max-width:420px) and (orientation:portrait){
+ #cabinToggle{padding:4px 5px;}
+ #cabinMaterial{font-size:8px;}
+ #dashboard.cabinEnabled .cabinLower{gap:2px;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge span{font-size:9px;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge .miniValue{font-size:10px;}
+ #cabinWheelFrame{flex-basis:30%;}
+}
+@media(max-height:650px) and (orientation:landscape),(max-width:1050px) and (orientation:landscape){
+ #cabinToggle{padding:3px 5px;font-size:8px;}
+ #cabinMaterial{font-size:8px;}
+ #cabinWheelFrame{max-width:min(210px,27dvh);flex-basis:30%;}
+ #dashboard.cabinEnabled .cabinLower{gap:2px;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge{max-width:min(90px,16dvh);}
+ #dashboard.cabinEnabled .cabinLower .miniGauge .miniDial{max-width:min(90px,16dvh);}
+ #dashboard.cabinEnabled .cabinLower .miniGauge span{font-size:9px;}
+}
+@media(max-width:330px){#cabinMaterial{display:none!important;}}

@@ -64,7 +64,7 @@ try:
         assert execute("return !sim.manual && document.getElementById('shiftControls').hidden")
         assert execute("return EngineAudio.running && EngineAudio.context && EngineAudio.profile.name==='Ferrari SF90' && EngineAudio.context.state==='running'")
         # Test each car's active cluster; different layouts still fit this display.
-        themes=execute("""const names=Object.keys(cars);return names.map(name=>{
+        themes=execute("""const names=Object.keys(cars);function hashCanvas(c){let hash=2166136261;const data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=17)hash=Math.imul(hash^data[i],16777619);return hash>>>0;}return names.map(name=>{
           const el=document.getElementById('carSelect');el.value=name;el.dispatchEvent(new Event('change'));
           const c=document.querySelector('.cluster'),g=[...c.querySelectorAll('.gauge')].map(n=>n.getBoundingClientRect().width);
           toggleManual();const bottom=document.querySelector('.right-panel').getBoundingClientRect().bottom;toggleManual();
@@ -73,17 +73,25 @@ try:
             const vals=[...c.querySelectorAll(i?'#rpmNumbers text':'#speedNumbers text')].map(t=>Number(t.dataset.value));
             return vals[0]===0 && vals.at(-1)===sc.max && Math.abs(dialAngle(sc,0)-sc.start)<1e-9 && Math.abs(dialAngle(sc,sc.max)-(sc.start+sc.sweep))<1e-9;
           });
-          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name,
+          CabinView.render();const canvas=document.getElementById("cabinCanvas"),wheel=document.getElementById("cabinWheel");
+          return {interior:CabinView.profile.name,art:canvas.width>0&&canvas.height>0&&wheel.width>0&&wheel.height>0, wheelHash:(innerWidth===873?hashCanvas(wheel):null), sceneHash:(innerWidth===873?hashCanvas(canvas):null),name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name,
             pointer:needles.length===2&&needles.every(n=>getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>5),
             calibration,style:[c.dataset.instrument,c.dataset.needle,c.dataset.tickStyle,c.dataset.finish,speedScale.sweep,rpmScale.sweep].join(':')}
         });""")
         assert len(themes)==33 and len(set(t["car"] for t in themes))==33 and len(set(t["style"] for t in themes))==33,themes
-        assert all(t["pointer"] and t["calibration"] for t in themes),themes
+        assert all(t["pointer"] and t["calibration"] and t["interior"]==t["name"] and t["art"] for t in themes),[(t["name"],t["interior"],t["art"]) for t in themes]
+        if w==873:
+            assert len(set(t["wheelHash"] for t in themes))==33 and len(set(t["sceneHash"] for t in themes))==33, "Interiors not individually rendered"
+        # Test the interior view switch without changing the simulation state.
+        execute("document.getElementById('cabinToggle').click()")
+        assert execute("return !CabinView.enabled && document.getElementById('cabinWheelFrame').hidden && document.getElementById('cabinCanvas').hidden")
+        execute("document.getElementById('cabinToggle').click()")
+        assert execute("return CabinView.enabled && !document.getElementById('cabinWheelFrame').hidden")
         assert all(t["width"]<=w+1 and t["minGauge"]>90 and t["bottom"]<=h+1 and t["name"]==t["audio"] for t in themes),themes
         # Verify mode menu changes both simulator and active cluster, preserving car theme.
         for mode in ["Race","Sport+","Sport","Comfort","Eco"]:
-            result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")
-            assert result["mode"]==mode and result["car"]=="tata-nexon-turbo",result
+            result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,cabin:CabinView.mode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")
+            assert result["mode"]==mode and result["cabin"]==mode and result["car"]=="tata-nexon-turbo",result
         # Test the real needle transform for known values, with the simulation not advancing.
         check=execute("""const s=speedScale,r=rpmScale;const old=[speed,rpm,displayedSpeed,displayedRPM];
           speed=displayedSpeed=s.max*.45;rpm=displayedRPM=r.max*.67;updateGauges(performance.now());
@@ -91,6 +99,13 @@ try:
           [speed,rpm,displayedSpeed,displayedRPM]=old;return result;""")
         assert check
         if (w,h)==(873,393):
+            # Cosmetic steering recenter and touch capture safety.
+            execute("document.getElementById('cabinWheel').focus();document.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}))")
+            time.sleep(.32)
+            assert execute("return CabinView.steering < -10")
+            execute("document.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowLeft'}))")
+            time.sleep(.55)
+            assert execute("return Math.abs(CabinView.steering)<2")
             preview=root/"android/build/previews";preview.mkdir(exist_ok=True)
             for name in ["Ferrari SF90","Porsche GT3 RS","Ford Mustang GT","Lamborghini Huracan","McLaren 720S","BMW M4 CSL","Maruti Suzuki Swift","Tata Nexon Turbo"]:
                 execute("const el=document.getElementById('carSelect');el.value="+json.dumps(name)+";el.dispatchEvent(new Event('change'));")

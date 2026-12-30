@@ -14,6 +14,7 @@ jobs:
         run: |
           node android/test_physics.js
           node android/test_v13.js
+          node android/test_interiors.js
       - name: Build signed installable APK
         run: bash android/build.sh
       - name: Test dashboard in phone and desktop viewports

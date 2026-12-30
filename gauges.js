@@ -155,6 +155,13 @@ function updateGauges(now){
 
     rpmText.textContent =
         Math.round(displayedRPM);
+    const levels=[displayedSpeed/currentTopSpeed,displayedRPM/maxRPM];
+    ["speed","rpm"].forEach((id,index)=>{
+        const amount=Math.max(0,Math.min(1,levels[index]));
+        document.getElementById(id+"Arc").setAttribute("d",describeArc(250,250,203,220,220+amount*280));
+        document.querySelectorAll("#"+id+"Svg .digitalSegment").forEach((segment,i)=>segment.classList.toggle("lit",amount>(i+.18)/14));
+    });
+
 
 }
 
@@ -358,23 +365,25 @@ function updateMiniNeedle(id, percent){
 function drawDial(ticks,numbers,max,step,divisor=1) {
     ticks.replaceChildren(); numbers.replaceChildren();
     const count=Math.ceil(max/step);
+    const tickStyle=clusterTheme.decoration;
     for(let i=0;i<=count;i++){
         const value=i===count?max:i*step;
         if(i===count-1 && max-value<step*.45)continue;
         const angle=(130+value/max*280)*Math.PI/180;
         const x=r=>250+r*Math.cos(angle), y=r=>250+r*Math.sin(angle);
         const line=document.createElementNS(SVG_NS,"line");
-        line.setAttribute("x1",x(155)); line.setAttribute("y1",y(155));
+        line.setAttribute("x1",x(tickStyle==="segments"?163:tickStyle==="double"?150:158)); line.setAttribute("y1",y(tickStyle==="segments"?163:tickStyle==="double"?150:158));
         line.setAttribute("x2",x(185)); line.setAttribute("y2",y(185));
-        line.setAttribute("stroke-width","4"); ticks.append(line);
+        line.setAttribute("stroke-width",tickStyle==="bolts"?"6":tickStyle==="edge"?"3":"4"); ticks.append(line);
         const text=document.createElementNS(SVG_NS,"text");
         text.setAttribute("x",x(132)); text.setAttribute("y",y(132));
         text.textContent=Math.round(value/divisor*10)/10; numbers.append(text);
     }
 }
 function drawDials(){
+    decorateDial(document.getElementById("speedSvg"),false);decorateDial(document.getElementById("rpmSvg"),true);
     drawDial(speedTicks,speedNumbers,currentTopSpeed,currentTopSpeed>360?60:currentTopSpeed>230?40:30);
     drawDial(rpmTicks,rpmNumbers,maxRPM,1000,1000);
 }
 drawDials();
-carSelect.addEventListener("change",drawDials);
+// loadCar redraws dials through applyCluster.

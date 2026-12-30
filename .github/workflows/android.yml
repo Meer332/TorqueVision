@@ -11,7 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test driving physics and vehicle profiles
-        run: node android/test_physics.js
+        run: |
+          node android/test_physics.js
+          node android/test_v13.js
       - name: Build signed installable APK
         run: bash android/build.sh
       - name: Test dashboard in phone and desktop viewports
@@ -21,3 +23,8 @@ jobs:
           name: TorqueVision-APK
           path: android/build/TorqueVision.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TorqueVision-cockpit-previews
+          path: android/build/previews/
+          if-no-files-found: warn

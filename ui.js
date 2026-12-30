@@ -14,14 +14,13 @@ let currentMode = "Race";
         DRIVE MODES
 --------------------------*/
 
-const modeColors={Race:"#ff3030","Sport+":"#ff6600",Sport:"#00c6ff",Comfort:"#00ff8c",Eco:"#66ff00"};
+
 modeButtons.forEach(button=>{
     button.onclick=()=>{
         modeButtons.forEach(b=>b.classList.toggle("active",b===button));
         driveMode=button.textContent.trim();
         currentMode=driveMode;
-        modeText.textContent=driveMode.toUpperCase();
-        document.documentElement.style.setProperty("--accent",modeColors[driveMode]);
+        applyDriveLook(driveMode);
     };
 });
 /*--------------------------
@@ -86,24 +85,6 @@ setInterval(()=>{
     :"1";
 
 },350);
-
-/*--------------------------
- RANDOM WARNING TEST
---------------------------*/
-
-setInterval(()=>{
-
-    warningIcons.forEach(i=>i.classList.remove("active"));
-
-    if(Math.random()<0.08){
-
-        warningIcons[
-            Math.floor(Math.random()*warningIcons.length)
-        ].classList.add("active");
-
-    }
-
-},2500);
 
 /*--------------------------
  MAIN LOOP

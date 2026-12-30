@@ -134,3 +134,32 @@ html, body { width: 100%; overflow-x: hidden; }
 
 .gearDetail { min-height: 1em; color: #aaa; font-size: clamp(8px, 1.1vw, 14px); white-space: nowrap; }
 #carSelect { min-width: 0; width: 100%; }
+
+/* Compact transmission controls with an optional manual paddle row. */
+.transmissionHeader,.pedalHeader{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px;}
+.transmissionHeader h3,.pedalHeader h3{margin:0;font-size:13px;text-align:left;white-space:nowrap;}
+.transmissionMode,#muteSound{border:1px solid #555;background:#222;color:#ddd;font:700 10px Arial,sans-serif;padding:6px 7px;border-radius:6px;touch-action:manipulation;white-space:nowrap;}
+.transmissionMode[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#080808;}
+#muteSound[aria-pressed=true]{color:#999;background:#101010;}
+.shiftControls{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;}
+.shiftControls[hidden]{display:none;}
+.shiftControls button{background:#222;border:1px solid var(--accent);color:white;border-radius:7px;font-size:23px;font-weight:bold;min-height:36px;touch-action:manipulation;}
+.shiftControls button:disabled{opacity:.38;border-color:#555;}
+@media(max-width:800px) and (orientation:portrait){
+ .pedalHeader{grid-column:1/-1;margin:0;}
+ .transmissionHeader h3,.pedalHeader h3{font-size:12px;}
+ .shiftControls button{min-height:32px;}
+ .right-panel.manualMode .pedalButton{min-height:56px;}
+ .clusterHeading{min-height:14px;}
+ .cluster{gap:6px;}
+}
+@media(max-height:650px) and (orientation:landscape), (max-width:1050px) and (orientation:landscape){
+ .transmissionHeader h3,.pedalHeader h3{font-size:10px;}
+ .transmissionHeader,.pedalHeader{margin-bottom:4px;}
+ .transmissionMode,#muteSound{font-size:8px;padding:4px 4px;}
+ .shiftControls{gap:4px;margin-top:4px;}
+ .shiftControls button{min-height:26px;font-size:19px;line-height:1;}
+ .right-panel.manualMode .pedalButton{min-height:34px;margin-top:3px;padding:4px;}
+ .right-panel.manualMode .gearButtons button{height:28px;}
+ .right-panel.manualMode #startStop{height:37px;}
+}

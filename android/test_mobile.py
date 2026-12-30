@@ -1,5 +1,5 @@
 """Headless Chrome smoke test for desktop and phone-size bundled dashboard."""
-import json, os, pathlib, subprocess, time, urllib.request
+import json, os, pathlib, subprocess, time, urllib.request, base64
 root=pathlib.Path(__file__).resolve().parent.parent
 assets=root/"android/build/assets"
 url=(assets/"index.html").as_uri()
@@ -44,12 +44,56 @@ try:
             time.sleep(.1)
         print("  release:",release,flush=True)
         assert release["throttle"] == 0 and not release["key"] and release["pointers"] == 0,release
+        # Select manual, test actual sequential shift and preserve compact fit.
+        execute("document.getElementById('transmissionMode').click()")
+        assert execute("return sim.manual && !document.getElementById('shiftControls').hidden")
+        dimensions=execute("return {width:document.documentElement.scrollWidth,bottom:document.querySelector('.right-panel').getBoundingClientRect().bottom}")
+        print("  manual fit:",dimensions,flush=True)
+        assert dimensions["width"]<=w+1 and dimensions["bottom"]<=h+1,dimensions
+        execute("document.getElementById('shiftUp').click()")
+        assert execute("return sim.gear===2 && document.getElementById('gear').textContent==='2'")
+        time.sleep(.45)
+        execute("document.getElementById('shiftDown').click()")
+        assert execute("return sim.gear===1")
+        execute("document.getElementById('transmissionMode').click()")
+        assert execute("return !sim.manual && document.getElementById('shiftControls').hidden")
+        assert execute("return EngineAudio.running && EngineAudio.context && EngineAudio.profile.name==='Ferrari SF90' && EngineAudio.context.state==='running'")
+        # Test each car's active cluster; different layouts still fit this display.
+        themes=execute("""const names=Object.keys(cars);return names.map(name=>{
+          const el=document.getElementById('carSelect');el.value=name;el.dispatchEvent(new Event('change'));
+          const c=document.querySelector('.cluster'),g=[...c.querySelectorAll('.gauge')].map(n=>n.getBoundingClientRect().width);
+          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),audio:EngineAudio.profile.name}
+        });""")
+        assert len(themes)==33 and len(set(t["car"] for t in themes))==33,themes
+        assert all(t["width"]<=w+1 and t["minGauge"]>90 and t["name"]==t["audio"] for t in themes),themes
+        # Verify mode menu changes both simulator and active cluster, preserving car theme.
+        for mode in ["Race","Sport+","Sport","Comfort","Eco"]:
+            result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")
+            assert result["mode"]==mode and result["car"]=="tata-nexon-turbo",result
+        if (w,h)==(873,393):
+            preview=root/"android/build/previews";preview.mkdir(exist_ok=True)
+            for name in ["Ferrari SF90","Porsche GT3 RS","Ford Mustang GT","Lamborghini Huracan","McLaren 720S","BMW M4 CSL","Maruti Suzuki Swift","Tata Nexon Turbo"]:
+                execute("const el=document.getElementById('carSelect');el.value="+json.dumps(name)+";el.dispatchEvent(new Event('change'));")
+                time.sleep(.15)
+                png=request(pre+"/screenshot")
+                (preview/(name.replace(" ","-")+".png")).write_bytes(base64.b64decode(png))
         # Garage must include 33 working selections; changing car resets simulation state.
         count=execute("return document.querySelectorAll('#carSelect option').length")
         assert count==33,count
         execute("const el=document.getElementById('carSelect');el.value='Maruti Suzuki Swift';el.dispatchEvent(new Event('change'));")
         assert execute("return currentTopSpeed===165 && speed===0 && gear==='N' && car.name==='Maruti Suzuki Swift'")
         execute("document.getElementById('startStop').click()")
+    rendered=request(pre+"/execute/async",{"script":"""const done=arguments[arguments.length-1];
+      (async()=>{let stats=[];for(const name of Object.keys(cars)){
+        const context=new OfflineAudioContext(1,8192,22050),o=context.createOscillator(),p=engineProfile(name),w=firingWave(p);
+        o.setPeriodicWave(context.createPeriodicWave(w.real,w.imag));o.frequency.value=32;o.connect(context.destination);o.start();
+        const out=(await context.startRendering()).getChannelData(0);
+        let hash=2166136261,rms=0;for(let i=0;i<out.length;i++){rms+=out[i]*out[i];hash=Math.imul(hash^Math.round(out[i]*32767),16777619);}
+        stats.push({name,rms:Math.sqrt(rms/out.length),hash:hash>>>0});
+      }done(stats);})().catch(e=>done({error:String(e)}));""","args":[]})
+    assert isinstance(rendered,list) and len(rendered)==33,rendered
+    assert len(set(a["hash"] for a in rendered))==33 and all(.02<a["rms"]<1 for a in rendered),rendered
+    print("PASS: all 33 audio waveforms rendered with Web Audio.",flush=True)
     request(pre,method="DELETE")
 finally:
     service.terminate()

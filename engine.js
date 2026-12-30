@@ -31,8 +31,9 @@ function populateCars(){
     }
 }
 function loadCar(name){
+    const manual=sim.manual;
     car=cars[name] || cars["Ferrari SF90"];
-    sim=TorquePhysics.fresh(car,engineOn);
+    sim=TorquePhysics.fresh(car,engineOn);TorquePhysics.setManual(sim,manual);
     gear="N";currentGear=1;previousShift=0;
     speed=0;rpm=engineOn?car.idle:0;
     currentTopSpeed=car.topSpeed;idleRPM=car.idle;maxRPM=car.redline;
@@ -40,7 +41,7 @@ function loadCar(name){
     document.getElementById("torque").textContent=car.torque+" Nm";
     document.getElementById("weight").textContent=car.weight+" kg";
     document.getElementById("topSpeed").textContent=car.topSpeed+" km/h";
-    document.documentElement.style.setProperty("--accent",car.color);
+    applyCluster(car.name);applyDriveLook(driveMode);EngineAudio.setCar(car.name);
     if(typeof releasePedals==="function")releasePedals();
     renderTransmission();
     renderEngine();
@@ -54,9 +55,22 @@ function setSelector(next){
 }
 function renderTransmission(){
     gear=sim.selector;currentGear=sim.gear;
-    document.getElementById("gear").textContent=gear;
-    gearDetail.textContent=gear==="D"?`${currentGear} / ${car.ratios.length}`:"";
+    document.getElementById("gear").textContent=sim.manual&&gear==="D"?currentGear:gear;
+    gearDetail.textContent=gear==="D"?(sim.manual?`M / ${car.ratios.length}`:`${currentGear} / ${car.ratios.length}`):"";
+    const button=document.getElementById("transmissionMode");
+    button.textContent=sim.manual?"MANUAL":"AUTO";button.setAttribute("aria-pressed",String(sim.manual));
+    document.getElementById("shiftControls").hidden=!sim.manual;
+    document.querySelector(".right-panel").classList.toggle("manualMode",sim.manual);
+    document.getElementById("shiftDown").disabled=!sim.manual||gear!=="D"||currentGear<=1;
+    document.getElementById("shiftUp").disabled=!sim.manual||gear!=="D"||currentGear>=car.ratios.length;
     document.querySelectorAll(".gearButtons button").forEach(b=>b.classList.toggle("active",b.textContent.trim()===gear));
+}
+function toggleManual(){
+    TorquePhysics.setManual(sim,!sim.manual);renderTransmission();
+}
+function manualShift(delta){
+    if(!engineOn||!TorquePhysics.shiftManual(sim,car,delta,driveMode))return false;
+    renderTransmission();EngineAudio.shift(driveMode,delta<0);return true;
 }
 function renderEngine(){
     speed=sim.v*TorquePhysics.KMH;rpm=sim.rpm;throttle=sim.throttle*100;brake=sim.brake*100;
@@ -84,7 +98,7 @@ function engineLoop(now){
     if(!document.hidden){
         const input={engineOn,mode:driveMode,throttle:!!(keys.KeyW||keys.ArrowUp),brake:!!(keys.KeyS||keys.ArrowDown),clutch:!!(keys.ShiftLeft||keys.ShiftRight)};
         TorquePhysics.step(sim,car,input,elapsed);
-        if(sim.gear!==currentGear){renderTransmission();if(engineOn&&sim.throttle>.35){shiftSound.currentTime=0;shiftSound.play().catch(()=>{});}}
+        if(sim.gear!==currentGear){const down=sim.gear<currentGear;renderTransmission();if(engineOn)EngineAudio.shift(driveMode,down);}
         if(engineOn&&sim.fuel<=0)startStop.click();
         renderEngine();
         updateEngineSound();

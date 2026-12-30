@@ -104,6 +104,7 @@ TorqueVision
 <!-- ================= CENTER ================= -->
 
 <main class="cluster">
+<div class="clusterHeading"><span id="clusterName">Ferrari SF90</span><span id="clusterSignature">ROSSA · STRADA</span></div>
 
 <div class="warningBar">
 
@@ -220,12 +221,13 @@ N
 
 </div>
 
-<div id="gearDetail" class="gearDetail" aria-label="Current automatic gear"></div>
+<div id="gearDetail" class="gearDetail" aria-label="Current transmission gear"></div>
 <div class="modeText">
 
 RACE
 
 </div>
+<div id="modeMeter">ATTACK</div>
 
 <div class="odo">
 
@@ -451,7 +453,7 @@ START
 
 <div class="gearbox">
 
-<h3>Transmission</h3>
+<div class="transmissionHeader"><h3>Transmission</h3><button type="button" id="transmissionMode" class="transmissionMode" aria-pressed="false" aria-label="Switch between automatic and manual transmission">AUTO</button></div>
 
 <div class="gearButtons">
 
@@ -464,12 +466,14 @@ START
 <button>D</button>
 
 </div>
-
+<div class="shiftControls" id="shiftControls" hidden>
+<button type="button" id="shiftDown" aria-label="Downshift (Q)">−</button><button type="button" id="shiftUp" aria-label="Upshift (E)">+</button>
+</div>
 </div>
 
 <div class="pedals">
 
-<h3>Pedals</h3>
+<div class="pedalHeader"><h3>Pedals</h3><button type="button" id="muteSound" aria-label="Mute engine sound" aria-pressed="false">♪ ON</button></div>
 
 <button type="button" class="pedalButton" data-pedal="throttle" aria-label="Hold throttle"><span class="pedalText">Throttle<kbd>W / ↑</kbd></span><span class="progress" style="display:block"><span id="throttleFill" style="display:block"></span></span></button>
 
@@ -494,7 +498,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.2</p>
+        <p><strong>Version</strong> 1.3</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 
@@ -512,7 +516,9 @@ START
 
 </footer>
 
+<script src="audio-profiles.js"></script>
 <script src="sounds.js"></script>
+<script src="clusters.js"></script>
 <script src="physics.js"></script>
 <script src="cars.js"></script>
 <script src="engine.js"></script>

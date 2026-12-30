@@ -34,3 +34,7 @@ Build the installable APK using `bash android/build.sh` with JDK 17 or newer and
 ## v1.2.0 — driving physics and vehicle catalogue
 
 33 selectable cars across everyday cars, hot hatches, performance cars, supercars and hypercars. Approximate representative gameplay specifications, not manufacturer-certified figures. A time-based SI simulation models power/weight, traction, rolling resistance, aerodynamic drag, service braking, coasting, automatic shifts, clutch disengagement and reverse. The same engine audio samples remain in use.
+
+## v1.3.0 — cockpit and sound overhaul
+
+All 33 cars have individually tuned procedural four-stroke engine audio and original car-inspired instrument clusters. Sound changes with RPM, load, shifting, induction, and drive mode; no OEM recordings are claimed. Manual paddle mode is selected with AUTO/MANUAL; choose D then use the +/- controls (Q/E on keyboard). Clutch remains available. The simulated gearbox rejects over-rev downshifts; manual gears affect speed limits and pulling power. Race, Sport+, Sport, Comfort, Eco have progressively different throttle maps, shift points, shift time, engine braking, and acoustic character.

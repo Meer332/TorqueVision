@@ -12,12 +12,12 @@ JAR="$PLATFORM/android.jar"
 OUT="$(pwd)/android/build"
 mkdir -p "$OUT/assets/sounds" "$OUT/classes" "$OUT/dex" "$OUT/res/drawable-nodpi"
 cp ./*.html ./*.js ./*.css favicon.png "$OUT/assets/"
-cp sounds/*.mp3 "$OUT/assets/sounds/"
+
 cp favicon.png "$OUT/res/drawable-nodpi/torquevision.png"
 # Offline app: don't request remote fonts from WebView.
 sed -i '/fonts.googleapis.com/d; /fonts.gstatic.com/d' "$OUT/assets/"*.html
 "$TOOLS/aapt2" compile --dir "$OUT/res" -o "$OUT/resources.zip"
-"$TOOLS/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A "$OUT/assets" --min-sdk-version 23 --target-sdk-version 34 --version-code 2 --version-name 1.2.0 -o "$OUT/unsigned.apk" "$OUT/resources.zip"
+"$TOOLS/aapt2" link -I "$JAR" --manifest android/AndroidManifest.xml -A "$OUT/assets" --min-sdk-version 23 --target-sdk-version 34 --version-code 3 --version-name 1.3.0 -o "$OUT/unsigned.apk" "$OUT/resources.zip"
 javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d "$OUT/classes" android/MainActivity.java
 "$TOOLS/d8" --lib "$JAR" --min-api 23 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/dex" && zip -q "$OUT/unsigned.apk" classes.dex)

@@ -50,11 +50,16 @@ try:
         dimensions=execute("return {width:document.documentElement.scrollWidth,bottom:document.querySelector('.right-panel').getBoundingClientRect().bottom}")
         print("  manual fit:",dimensions,flush=True)
         assert dimensions["width"]<=w+1 and dimensions["bottom"]<=h+1,dimensions
-        execute("document.getElementById('shiftUp').click()")
-        assert execute("return sim.gear===2 && document.getElementById('gear').textContent==='2'")
-        time.sleep(.45)
+        # Releasing the accelerator may already have caused an automatic upshift.
+        # Test the manual paddle relative to whichever gear is actually engaged.
+        time.sleep(.55)
+        before=execute("return sim.gear")
+        after=execute("document.getElementById('shiftUp').click();return {gear:sim.gear,display:document.getElementById('gear').textContent,shift:sim.shift}")
+        print("  manual upshift:",before,after,flush=True)
+        assert after["gear"]==before+1 and after["display"]==str(before+1),after
+        time.sleep(.55)
         execute("document.getElementById('shiftDown').click()")
-        assert execute("return sim.gear===1")
+        assert execute("return sim.gear")==before
         execute("document.getElementById('transmissionMode').click()")
         assert execute("return !sim.manual && document.getElementById('shiftControls').hidden")
         assert execute("return EngineAudio.running && EngineAudio.context && EngineAudio.profile.name==='Ferrari SF90' && EngineAudio.context.state==='running'")

@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build signed installable APK
         run: bash android/build.sh
+      - name: Test dashboard in phone and desktop viewports
+        run: python3 android/test_mobile.py
       - uses: actions/upload-artifact@v4
         with:
           name: TorqueVision-APK

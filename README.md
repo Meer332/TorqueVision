@@ -38,3 +38,7 @@ Build the installable APK using `bash android/build.sh` with JDK 17 or newer and
 ## v1.3.0 — cockpit and sound overhaul
 
 All 33 cars have individually tuned procedural four-stroke engine audio and original car-inspired instrument clusters. Sound changes with RPM, load, shifting, induction, and drive mode; no OEM recordings are claimed. Manual paddle mode is selected with AUTO/MANUAL; choose D then use the +/- controls (Q/E on keyboard). Clutch remains available. The simulated gearbox rejects over-rev downshifts; manual gears affect speed limits and pulling power. Race, Sport+, Sport, Comfort, Eco have progressively different throttle maps, shift points, shift time, engine braking, and acoustic character.
+
+## v1.4.0 — all-analogue cockpit update
+
+All 33 cars have two working physical-style analogue instruments. Each car has a distinct combination of bezel geometry, needle profile, dial surface, tick treatment, scale sweep and color scheme. Each instrument is individually calibrated to the car's simulated speed and RPM range, with a fixed red zone and supplementary digital readouts. The drive-mode accents and the existing fuel, oil, temperature and voltage meters remain active. These are original car-inspired designs, not exact OEM clusters.

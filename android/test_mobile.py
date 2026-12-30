@@ -68,14 +68,28 @@ try:
           const el=document.getElementById('carSelect');el.value=name;el.dispatchEvent(new Event('change'));
           const c=document.querySelector('.cluster'),g=[...c.querySelectorAll('.gauge')].map(n=>n.getBoundingClientRect().width);
           toggleManual();const bottom=document.querySelector('.right-panel').getBoundingClientRect().bottom;toggleManual();
-          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name}
+          const needles=[...c.querySelectorAll('.physicalNeedle')];
+          const calibration=[speedScale,rpmScale].every((sc,i)=>{
+            const vals=[...c.querySelectorAll(i?'#rpmNumbers text':'#speedNumbers text')].map(t=>Number(t.dataset.value));
+            return vals[0]===0 && vals.at(-1)===sc.max && Math.abs(dialAngle(sc,0)-sc.start)<1e-9 && Math.abs(dialAngle(sc,sc.max)-(sc.start+sc.sweep))<1e-9;
+          });
+          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name,
+            pointer:needles.length===2&&needles.every(n=>getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>5),
+            calibration,style:[c.dataset.instrument,c.dataset.needle,c.dataset.tickStyle,c.dataset.finish,speedScale.sweep,rpmScale.sweep].join(':')}
         });""")
-        assert len(themes)==33 and len(set(t["car"] for t in themes))==33,themes
+        assert len(themes)==33 and len(set(t["car"] for t in themes))==33 and len(set(t["style"] for t in themes))==33,themes
+        assert all(t["pointer"] and t["calibration"] for t in themes),themes
         assert all(t["width"]<=w+1 and t["minGauge"]>90 and t["bottom"]<=h+1 and t["name"]==t["audio"] for t in themes),themes
         # Verify mode menu changes both simulator and active cluster, preserving car theme.
         for mode in ["Race","Sport+","Sport","Comfort","Eco"]:
             result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")
             assert result["mode"]==mode and result["car"]=="tata-nexon-turbo",result
+        # Test the real needle transform for known values, with the simulation not advancing.
+        check=execute("""const s=speedScale,r=rpmScale;const old=[speed,rpm,displayedSpeed,displayedRPM];
+          speed=displayedSpeed=s.max*.45;rpm=displayedRPM=r.max*.67;updateGauges(performance.now());
+          const result=[speedNeedle,rpmNeedle].every((n,i)=>Math.abs(n.transform.baseVal.getItem(0).angle-dialAngle(i?r:s,i?rpm:speed))<.01);
+          [speed,rpm,displayedSpeed,displayedRPM]=old;return result;""")
+        assert check
         if (w,h)==(873,393):
             preview=root/"android/build/previews";preview.mkdir(exist_ok=True)
             for name in ["Ferrari SF90","Porsche GT3 RS","Ford Mustang GT","Lamborghini Huracan","McLaren 720S","BMW M4 CSL","Maruti Suzuki Swift","Tata Nexon Turbo"]:

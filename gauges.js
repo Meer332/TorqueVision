@@ -27,85 +27,10 @@ const rpmTicks = document.getElementById("rpmTicks");
 const speedNumbers = document.getElementById("speedNumbers");
 const rpmNumbers = document.getElementById("rpmNumbers");
 
-const speedNeedle = document.getElementById("speedNeedle");
-const rpmNeedle = document.getElementById("rpmNeedle");
-
 const speedText = document.getElementById("speedText");
 const rpmText = document.getElementById("rpmText");
-
-/*=========================================
-            CREATE TICKS
-=========================================*/
-
-function createTicks(group,total,redStart=false){
-
-    group.innerHTML="";
-
-    for(let i=0;i<=total;i++){
-
-        const angle = 140-(280/total)*i;
-
-        const rad = angle*Math.PI/180;
-
-        let inner = 175;
-        let width = 2;
-
-        if(i%5===0){
-
-            inner = 145;
-            width = 4;
-
-        }
-
-        if(i%10===0){
-
-            inner = 132;
-            width = 5;
-
-        }
-
-        const x1 = CENTER + Math.cos(rad)*inner;
-        const y1 = CENTER + Math.sin(rad)*inner;
-
-        const x2 = CENTER + Math.cos(rad)*205;
-        const y2 = CENTER + Math.sin(rad)*205;
-
-        const tick = document.createElementNS(SVG_NS,"line");
-
-        tick.setAttribute("x1",x1);
-        tick.setAttribute("y1",y1);
-
-        tick.setAttribute("x2",x2);
-        tick.setAttribute("y2",y2);
-
-        tick.setAttribute("stroke-width",width);
-
-        if(redStart && i>=50){
-
-            tick.setAttribute("stroke","#ff3030");
-
-        }else{
-
-            tick.setAttribute("stroke","white");
-
-        }
-
-        group.appendChild(tick);
-
-    }
-
-}
-
-/*=========================================
-            CREATE NUMBERS
-=========================================*/
-
-
-
-/*=========================================
-        DRAW TICKS & NUMBERS
-=========================================*/
-
+let speedScale,rpmScale;
+let speedNeedle,rpmNeedle;
 
 /*=========================================
             UPDATE GAUGES
@@ -123,45 +48,29 @@ function updateGauges(now){
         NEEDLE PHYSICS
     =========================*/
 
-    let speedTarget = bootSweep ? currentTopSpeed : speed;
-    let rpmTarget = bootSweep ? maxRPM : rpm;
+    let speedTarget = bootSweep ? speedScale.max : speed;
+    let rpmTarget = bootSweep ? rpmScale.max : rpm;
     const dt = lastGaugeTime === null ? 1/60 : Math.min(.1,(now-lastGaugeTime)/1000);
     lastGaugeTime = now;
 
     // Time-based damping, independent of the display refresh rate.
     displayedSpeed += (speedTarget - displayedSpeed) * (1 - Math.exp(-dt / .18));
     displayedRPM += (rpmTarget - displayedRPM) * (1 - Math.exp(-dt / .12));
-    displayedSpeed = Math.max(0, Math.min(currentTopSpeed, displayedSpeed));
-    displayedRPM = Math.max(0, Math.min(maxRPM, displayedRPM));
+    displayedSpeed = Math.max(0, Math.min(speedScale.max, displayedSpeed));
+    displayedRPM = Math.max(0, Math.min(rpmScale.max, displayedRPM));
 
     /*=========================
         NEEDLE ANGLES
     =========================*/
 
-    const speedAngle =
-        -140 + (displayedSpeed / currentTopSpeed) * 280;
-
-    const rpmAngle =
-        -140 + (displayedRPM / maxRPM) * 280;
-
-    speedNeedle.style.transform =
-        `translate(-50%,-100%) rotate(${speedAngle}deg)`;
-
-    rpmNeedle.style.transform =
-        `translate(-50%,-100%) rotate(${rpmAngle}deg)`;
-
-    speedText.textContent =
-        Math.round(displayedSpeed);
-
-    rpmText.textContent =
-        Math.round(displayedRPM);
-    const levels=[displayedSpeed/currentTopSpeed,displayedRPM/maxRPM];
-    ["speed","rpm"].forEach((id,index)=>{
-        const amount=Math.max(0,Math.min(1,levels[index]));
-        document.getElementById(id+"Arc").setAttribute("d",describeArc(250,250,203,220,220+amount*280));
-        document.querySelectorAll("#"+id+"Svg .digitalSegment").forEach((segment,i)=>segment.classList.toggle("lit",amount>(i+.18)/14));
-    });
-
+    speedNeedle.setAttribute("transform",`rotate(${dialAngle(speedScale,displayedSpeed)} 250 250)`);
+    rpmNeedle.setAttribute("transform",`rotate(${dialAngle(rpmScale,displayedRPM)} 250 250)`);
+    speedText.textContent = Math.round(displayedSpeed);
+    rpmText.textContent = Math.round(displayedRPM);
+    for(const [id,scale,value] of [["speed",speedScale,displayedSpeed],["rpm",rpmScale,displayedRPM]]){
+        const arc=document.getElementById(id+"Arc");
+        arc.setAttribute("d",describeArc(250,250,207,scale.start,dialAngle(scale,value)));
+    }
 
 }
 
@@ -362,28 +271,48 @@ function updateMiniNeedle(id, percent){
         `rotate(${angle}deg)`;
 
 }
-function drawDial(ticks,numbers,max,step,divisor=1) {
+// Tick positions, red zone and pointer angle share one calibration.
+function drawDial(ticks,numbers,scale) {
     ticks.replaceChildren(); numbers.replaceChildren();
-    const count=Math.ceil(max/step);
-    const tickStyle=clusterTheme.decoration;
-    for(let i=0;i<=count;i++){
-        const value=i===count?max:i*step;
-        if(i===count-1 && max-value<step*.45)continue;
-        const angle=(130+value/max*280)*Math.PI/180;
-        const x=r=>250+r*Math.cos(angle), y=r=>250+r*Math.sin(angle);
-        const line=document.createElementNS(SVG_NS,"line");
-        line.setAttribute("x1",x(tickStyle==="segments"?163:tickStyle==="double"?150:158)); line.setAttribute("y1",y(tickStyle==="segments"?163:tickStyle==="double"?150:158));
-        line.setAttribute("x2",x(185)); line.setAttribute("y2",y(185));
-        line.setAttribute("stroke-width",tickStyle==="bolts"?"6":tickStyle==="edge"?"3":"4"); ticks.append(line);
+    const divisions=scale.ticks==="fine"?5:scale.ticks==="blocks"?2:4;
+    const count=Math.round(scale.max/scale.step);
+    const marker={
+      blade:{major:165,minor:181,width:5},
+      fine:{major:171,minor:184,width:3},
+      blocks:{major:166,minor:181,width:8},
+      rail:{major:171,minor:183,width:4},
+      wedge:{major:165,minor:181,width:7}
+    }[scale.ticks];
+    for(let i=0;i<=count*divisions;i++){
+      const value=i*scale.step/divisions,major=i%divisions===0;
+      const angle=(dialAngle(scale,value)-90)*Math.PI/180;
+      const x=r=>250+r*Math.cos(angle), y=r=>250+r*Math.sin(angle);
+      const red=scale.redline!==null&&value>=scale.redline-500;
+      const line=document.createElementNS(SVG_NS,"line");
+      const inner=major?marker.major:marker.minor;
+      line.setAttribute("x1",x(inner));line.setAttribute("y1",y(inner));
+      line.setAttribute("x2",x(187));line.setAttribute("y2",y(187));
+      line.setAttribute("stroke-width",major?marker.width:scale.ticks==="fine"?1.5:2.3);
+      line.setAttribute("class",(major?"majorTick":"minorTick")+(red?" redTick":""));
+      line.setAttribute("data-value",value);
+      ticks.append(line);
+      if(major){
         const text=document.createElementNS(SVG_NS,"text");
-        text.setAttribute("x",x(132)); text.setAttribute("y",y(132));
-        text.textContent=Math.round(value/divisor*10)/10; numbers.append(text);
+        text.setAttribute("x",x(141));text.setAttribute("y",y(141));
+        text.setAttribute("data-value",value);
+        text.textContent=value/scale.divisor;
+        if(red)text.setAttribute("class","redNumber");
+        numbers.append(text);
+      }
     }
 }
 function drawDials(){
-    decorateDial(document.getElementById("speedSvg"),false);decorateDial(document.getElementById("rpmSvg"),true);
-    drawDial(speedTicks,speedNumbers,currentTopSpeed,currentTopSpeed>360?60:currentTopSpeed>230?40:30);
-    drawDial(rpmTicks,rpmNumbers,maxRPM,1000,1000);
+    speedScale=analogScale(clusterTheme,false,currentTopSpeed);
+    rpmScale=analogScale(clusterTheme,true,maxRPM);
+    decorateDial(document.getElementById("speedSvg"),false,speedScale);
+    decorateDial(document.getElementById("rpmSvg"),true,rpmScale);
+    speedNeedle=document.getElementById("speedNeedle");rpmNeedle=document.getElementById("rpmNeedle");
+    drawDial(speedTicks,speedNumbers,speedScale);drawDial(rpmTicks,rpmNumbers,rpmScale);
+    displayedSpeed=speed;displayedRPM=rpm;
 }
 drawDials();
-// loadCar redraws dials through applyCluster.

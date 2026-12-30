@@ -39,36 +39,56 @@
 .arcFrame{fill:none;stroke:var(--dial-bezel);stroke-width:8;stroke-linecap:round;}
 .digitalSegment{fill:var(--dial-bezel);opacity:.24;}
 .digitalSegment.lit{fill:var(--accent);opacity:1;}
-/* Technical digital panels — no analogue needle, bar segments respond to RPM/speed. */
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .gauge :is(.outerChrome,.innerChrome,.dialFace,.innerShadow,.glass),
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .gauge :is(.needle,.centerCap),
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .gauge :is(#speedTicks,#rpmTicks,#speedNumbers,#rpmNumbers,#speedArc,#rpmArc) {display:none;}
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .gauge::before,
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .gauge::after{display:none;}
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .digital {bottom:32%;}
-.cluster:is([data-instrument="digital"],[data-instrument="ribbon"]) .digital div {font-size:clamp(20px,20cqw,80px);line-height:1;}
-.cluster[data-instrument="ribbon"] .customFrame{stroke-width:4;stroke-dasharray:1000 15;}
-.cluster[data-instrument="ribbon"] .digital div{font-weight:900;letter-spacing:.03em;}
-/* Angular motorsport screens and open hairpin arcs. */
-.cluster:is([data-instrument="hex"],[data-instrument="track"],[data-instrument="arc"]) .gauge::before,
-.cluster:is([data-instrument="hex"],[data-instrument="track"],[data-instrument="arc"]) .gauge::after,
-.cluster:is([data-instrument="hex"],[data-instrument="track"],[data-instrument="arc"]) .gauge :is(.outerChrome,.innerChrome,.dialFace,.innerShadow,.glass){display:none;}
-.cluster[data-instrument="track"] .gauge :is(.needle,.centerCap),.cluster[data-instrument="arc"] .gauge :is(.needle,.centerCap){display:none;}
-.cluster:is([data-instrument="track"],[data-instrument="arc"]) .digital{bottom:31%;}
-.cluster:is([data-instrument="track"],[data-instrument="arc"]) .digital div{font-size:clamp(20px,17cqw,68px);line-height:1;}
-.cluster[data-instrument="track"] .customFrame{fill:var(--dial-face);}
-.cluster[data-instrument="arc"] .digital div{font-weight:600;}
-.cluster[data-instrument="hex"] #speedArc,.cluster[data-instrument="hex"] #rpmArc{stroke-width:12;}
-/* Mixed cockpit: one physical-looking gauge and a digital speed readout. */
-.cluster[data-instrument="split"] .gauge:first-child :is(.needle,.centerCap){display:none;}
-.cluster[data-instrument="split"] .gauge:first-child .digital{bottom:31%;}
-.cluster[data-instrument="split"] .gauge:first-child .digital div{font-size:clamp(18px,17cqw,68px);}
-.cluster[data-instrument="heritage"] .outerChrome{stroke-width:9;}
-.cluster[data-instrument="heritage"] .gauge .digital{bottom:10%;}
-.cluster[data-instrument="retro"] .gauge .outerChrome{stroke-width:11;}
-.cluster[data-instrument="retro"] .gauge .digital{background:#090b0c;border:1px solid var(--dial-bezel);border-radius:2px;padding:1px 5px;}
-.cluster[data-instrument="retro"] .gauge .digital div{letter-spacing:.06em;font-family:monospace;}
-.cluster[data-instrument="classic"] .needle{width:1.5%;box-shadow:none;}
+/* All 33 cockpits now use calibrated physical-style analogue meters. */
+.cluster .gauge::before,.cluster .gauge::after,
+.cluster .gauge :is(.outerChrome,.innerChrome,.dialFace,.innerShadow,.glass){display:none;}
+.cluster .gauge .digital{bottom:8%;z-index:2;color:var(--dial-ink);padding:1px 3px;border-radius:3px;}
+.cluster .gauge .digital div{font-size:clamp(10px,7.8cqw,30px);font-weight:650;letter-spacing:0;line-height:1;}
+.cluster .gauge .digital span{font-size:clamp(7px,3.6cqw,13px);line-height:1;}
+.cluster .analogFace{fill:var(--dial-face);stroke:var(--dial-bezel);stroke-width:2;}
+.cluster .scaleRail{fill:none;stroke:var(--dial-bezel);stroke-width:2;opacity:.9;}
+.cluster .finishRing{fill:none;stroke:var(--dial-ink);stroke-width:1;opacity:.16;}
+.cluster .carbonLine{stroke:var(--dial-ink);stroke-width:7;opacity:.05;clip-path:circle(98px at 250px 250px);}
+.cluster .faceRay{stroke:var(--dial-ink);stroke-width:2;opacity:.08;}
+.cluster :is(#speedNumbers,#rpmNumbers) text{font-size:26px;font-weight:650;letter-spacing:-.03em;paint-order:stroke;stroke:var(--dial-face);stroke-width:1.6px;stroke-linejoin:round;}
+.cluster :is(#speedTicks,#rpmTicks) .minorTick{opacity:.65;}
+.cluster :is(#speedTicks,#rpmTicks) .redTick{stroke:#ff5050;}
+.cluster :is(#speedNumbers,#rpmNumbers) .redNumber{fill:#ff5555;}
+.cluster .redZone{stroke:#df333c;stroke-width:9;fill:none;stroke-linecap:round;}
+.cluster #speedArc,.cluster #rpmArc{stroke:var(--mode-accent);stroke-width:4;opacity:.7;filter:none;}
+.cluster .scaleUnit{font-family:var(--dial-font);font-size:20px;font-weight:600;fill:var(--dial-ink);opacity:.85;}
+.cluster[data-finish="ivory"] .scaleUnit{fill:#4b4032;}
+.cluster .physicalNeedle{pointer-events:none;}
+.cluster .needlePointer{fill:var(--accent);stroke:var(--dial-ink);stroke-width:1.4;filter:drop-shadow(1px 3px 2px #000a);stroke-linejoin:round;}
+.cluster .pointerInlay{fill:none;stroke:var(--dial-ink);stroke-width:2.6;opacity:.85;stroke-linecap:round;}
+.cluster .needleHub{fill:var(--dial-face);stroke:var(--dial-bezel);stroke-width:4;}
+.cluster .hubCentre{fill:var(--dial-bezel);stroke:var(--dial-ink);stroke-width:1.3;}
+.cluster[data-needle="chrome"] .needlePointer{fill:var(--dial-ink);stroke:var(--accent);stroke-width:2.7;}
+.cluster[data-needle="chrome"] .pointerInlay{stroke:var(--accent);}
+.cluster[data-needle="split"] .pointerInlay{stroke:var(--dial-face);stroke-width:4;}
+.cluster[data-tick-style="blocks"] :is(#speedTicks,#rpmTicks) line{stroke-linecap:square;}
+.cluster[data-tick-style="rail"] .scaleRail{stroke-width:4;}
+.cluster[data-tick-style="wedge"] :is(#speedTicks,#rpmTicks) .majorTick{stroke-linecap:butt;}
+.cluster[data-finish="ivory"] .analogFace{fill:#d8cdb4;stroke:#97846d;}
+.cluster[data-finish="ivory"] :is(#speedNumbers,#rpmNumbers) text{fill:#282019;stroke:#d8cdb4;}
+.cluster[data-finish="ivory"] :is(#speedTicks,#rpmTicks) line{stroke:#4b4032;}
+.cluster[data-finish="ivory"] .finishRing{stroke:#72624f;opacity:.3;}
+.cluster[data-finish="ivory"] :is(#speedTicks,#rpmTicks) .redTick{stroke:#bf2836;}
+.cluster[data-finish="ivory"] :is(#speedNumbers,#rpmNumbers) .redNumber{fill:#bf2836;}
+.cluster[data-finish="ivory"] .needlePointer{fill:#aa322f;stroke:#4f3125;}
+.cluster[data-finish="ivory"] .gauge .digital{background:#272424;}
+.cluster[data-finish="silver"] .analogFace{fill:#38434a;}
+.cluster[data-finish="silver"] .finishRing{opacity:.27;}
+.cluster[data-finish="carbon"] .analogFace{fill:#111719;}
+.cluster[data-finish="sunburst"] .faceRay{stroke-width:3;opacity:.18;}
+.cluster[data-instrument="heritage"] .customFrame{stroke-width:12;}
+.cluster[data-instrument="retro"] .customFrame{stroke-width:9;}
+.cluster[data-instrument="classic"] .customFrameInner{stroke-width:4;}
+.cluster[data-instrument="split"] .customFrameInner{stroke-width:2;stroke-dasharray:5 8;}
+.cluster[data-instrument="rectangular"] .customFrame{stroke-width:4;}
+.cluster[data-instrument="hex"] .customFrame{stroke-width:7;}
+.cluster[data-drive-mode="race"] .physicalNeedle .hubCentre,
+.cluster[data-drive-mode="sport-plus"] .physicalNeedle .hubCentre{stroke:var(--mode-accent);}
 .cluster[data-drive-mode="race"] .display,.cluster[data-drive-mode="sport-plus"] .display{box-shadow:0 0 9px color-mix(in srgb,var(--mode-accent) 30%,transparent);}
 .cluster[data-drive-mode="eco"] .warningBar{border-bottom-color:var(--mode-accent);}
 .cluster[data-drive-mode="comfort"] .display{border-color:var(--mode-accent);}

@@ -111,7 +111,8 @@ function createTicks(group,total,redStart=false){
             UPDATE GAUGES
 =========================================*/
 
-function updateGauges(){
+let lastGaugeTime = null;
+function updateGauges(now){
 
     if(typeof speed !== "number") return;
     if(typeof rpm !== "number") return;
@@ -122,22 +123,16 @@ function updateGauges(){
         NEEDLE PHYSICS
     =========================*/
 
-    let speedTarget = engineOn ? speed : 0;
-    let rpmTarget = engineOn ? rpm : 0;
+    let speedTarget = bootSweep ? currentTopSpeed : speed;
+    let rpmTarget = bootSweep ? maxRPM : rpm;
+    const dt = lastGaugeTime === null ? 1/60 : Math.min(.1,(now-lastGaugeTime)/1000);
+    lastGaugeTime = now;
 
-    // Spring effect
-    speedVelocity += (speedTarget - displayedSpeed) * 0.020;
-    rpmVelocity += (rpmTarget - displayedRPM) * 0.025;
-
-    // Damping
-    speedVelocity *= 0.88;
-    rpmVelocity *= 0.86;
-
-    displayedSpeed += speedVelocity;
-    displayedRPM += rpmVelocity;
-
-    if(displayedSpeed < 0) displayedSpeed = 0;
-    if(displayedRPM < 0) displayedRPM = 0;
+    // Time-based damping, independent of the display refresh rate.
+    displayedSpeed += (speedTarget - displayedSpeed) * (1 - Math.exp(-dt / .18));
+    displayedRPM += (rpmTarget - displayedRPM) * (1 - Math.exp(-dt / .12));
+    displayedSpeed = Math.max(0, Math.min(currentTopSpeed, displayedSpeed));
+    displayedRPM = Math.max(0, Math.min(maxRPM, displayedRPM));
 
     /*=========================
         NEEDLE ANGLES
@@ -183,9 +178,9 @@ function updateShiftLights(force=false){
             ANIMATION LOOP
 =========================================*/
 
-function animate(){
+function animate(now){
 
-    updateGauges();
+    updateGauges(now);
 
     updateMiniArc("fuelArc",fuelLevel);
 
@@ -365,6 +360,7 @@ function drawDial(ticks,numbers,max,step,divisor=1) {
     const count=Math.ceil(max/step);
     for(let i=0;i<=count;i++){
         const value=i===count?max:i*step;
+        if(i===count-1 && max-value<step*.45)continue;
         const angle=(130+value/max*280)*Math.PI/180;
         const x=r=>250+r*Math.cos(angle), y=r=>250+r*Math.sin(angle);
         const line=document.createElementNS(SVG_NS,"line");
@@ -377,7 +373,7 @@ function drawDial(ticks,numbers,max,step,divisor=1) {
     }
 }
 function drawDials(){
-    drawDial(speedTicks,speedNumbers,currentTopSpeed,40);
+    drawDial(speedTicks,speedNumbers,currentTopSpeed,currentTopSpeed>360?60:currentTopSpeed>230?40:30);
     drawDial(rpmTicks,rpmNumbers,maxRPM,1000,1000);
 }
 drawDials();

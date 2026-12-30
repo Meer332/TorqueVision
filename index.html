@@ -68,14 +68,8 @@ TorqueVision
 
 <h3>Select Car</h3>
 
-<select id="carSelect">
-
+<select id="carSelect" aria-label="Select car">
 <option>Ferrari SF90</option>
-<option>Lamborghini Huracan</option>
-<option>Porsche GT3 RS</option>
-<option>BMW M4 CSL</option>
-<option>Bugatti Chiron</option>
-
 </select>
 
 </div>
@@ -226,6 +220,7 @@ N
 
 </div>
 
+<div id="gearDetail" class="gearDetail" aria-label="Current automatic gear"></div>
 <div class="modeText">
 
 RACE
@@ -499,7 +494,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.0</p>
+        <p><strong>Version</strong> 1.2</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 
@@ -518,9 +513,10 @@ START
 </footer>
 
 <script src="sounds.js"></script>
-<script src="transmission.js"></script>
-<script src="engine.js"></script>
+<script src="physics.js"></script>
 <script src="cars.js"></script>
+<script src="engine.js"></script>
+<script src="transmission.js"></script>
 <script src="controls.js"></script>
 <script src="boot.js"></script>
 <script src="gauges.js"></script>

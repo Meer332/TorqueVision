@@ -33,12 +33,12 @@ function startEngineSounds(){
     soundStarted = true;
 
     startSound.currentTime = 0;
-    startSound.play();
+    startSound.play().catch(()=>{});
 
-    idleSound.play();
-    lowSound.play();
-    midSound.play();
-    highSound.play();
+    idleSound.play().catch(()=>{});
+    lowSound.play().catch(()=>{});
+    midSound.play().catch(()=>{});
+    highSound.play().catch(()=>{});
 
 }
 
@@ -50,7 +50,7 @@ function stopEngineSounds(){
     soundStarted = false;
 
     stopSound.currentTime = 0;
-    stopSound.play();
+    stopSound.play().catch(()=>{});
 
    [idleSound, lowSound, midSound, highSound].forEach(sound => {
 
@@ -58,6 +58,7 @@ function stopEngineSounds(){
 
     setTimeout(() => {
 
+        if(soundStarted)return;
         sound.pause();
         sound.currentTime = 0;
 

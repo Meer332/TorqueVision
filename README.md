@@ -30,3 +30,7 @@ Updated deployment.
 ## Android
 
 Build the installable APK using `bash android/build.sh` with JDK 17 or newer and Android SDK platform/build tools 34 or newer. The Android build is fully offline at runtime; touch and desktop controls are both supported.
+
+## v1.2.0 — driving physics and vehicle catalogue
+
+33 selectable cars across everyday cars, hot hatches, performance cars, supercars and hypercars. Approximate representative gameplay specifications, not manufacturer-certified figures. A time-based SI simulation models power/weight, traction, rolling resistance, aerodynamic drag, service braking, coasting, automatic shifts, clutch disengagement and reverse. The same engine audio samples remain in use.

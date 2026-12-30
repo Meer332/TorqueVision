@@ -1,0 +1,129 @@
+// All simulation values are SI units: metres/second, seconds and m/s².
+// The catalogue uses approximate gameplay parameters, not certified vehicle data.
+const TorquePhysics = (() => {
+    const KMH = 3.6;
+    const clamp = (x,min,max) => Math.max(min,Math.min(max,x));
+    const approach = (value,target,rate,dt) => value < target
+        ? Math.min(target,value + rate*dt) : Math.max(target,value-rate*dt);
+    const smooth = (value,target,time,dt) => target+(value-target)*Math.exp(-dt/time);
+    const transmissions = {
+        5:[3.55,1.95,1.31,.97,.76],
+        6:[3.65,2.15,1.52,1.18,.96,.78],
+        7:[3.85,2.45,1.75,1.35,1.08,.88,.72],
+        8:[4.70,3.05,2.12,1.67,1.29,1.00,.84,.67],
+        9:[4.90,3.30,2.25,1.75,1.38,1.14,.95,.79,.65],
+        10:[4.70,2.99,2.15,1.80,1.52,1.28,1.00,.85,.69,.64]
+    };
+    const modes = {
+        Race:{power:1,response:6,shift:.96,brakeEngine:.72},
+        "Sport+":{power:.98,response:5,shift:.93,brakeEngine:.66},
+        Sport:{power:.94,response:4.5,shift:.88,brakeEngine:.56},
+        Comfort:{power:.81,response:3.5,shift:.77,brakeEngine:.42},
+        Eco:{power:.64,response:2.6,shift:.69,brakeEngine:.32}
+    };
+    function configure(raw) {
+        const car={...raw, ratios:transmissions[raw.gears] || transmissions[6]};
+        car.vmax=car.topSpeed/KMH;
+        car.powerPerKg=car.hp*745.7*.86/car.weight;
+        car.roll=.12;
+        // Fit aerodynamic drag to the nominated maximum speed.
+        car.drag=Math.max(.00002,(car.powerPerKg/car.vmax-car.roll)/(car.vmax*car.vmax));
+        // Calibrate low-speed wheel force to the approximate target 0–100 time.
+        // Full-power acceleration becomes power-limited as speed rises.
+        function sprint(launch){
+            let v=0,t=0;
+            while(v<100/KMH && t<40){
+                const a=Math.min(launch,car.powerPerKg/Math.max(2,v))-car.roll-car.drag*v*v;
+                v+=Math.max(.01,a)*.02;t+=.02;
+            }
+            return t;
+        }
+        let low=.9,high=14;
+        const target=Math.max(1.8,car.seconds100-.30);
+        for(let i=0;i<23;i++){
+            const middle=(low+high)/2;
+            if(sprint(middle)>target)low=middle;else high=middle;
+        }
+        car.launch=(low+high)/2;
+        car.brake=raw.brake || 8.5;
+        car.shiftTime=raw.shiftTime || .18;
+        car.gearSpeeds=car.ratios.map(r=>car.vmax*1.05*car.ratios[car.ratios.length-1]/r);
+        return car;
+    }
+    function fresh(car,engineOn=false) {
+        return {v:0,rpm:engineOn?car.idle:0,throttle:0,brake:0,clutch:0,gear:1,selector:"N",shift:0,cooldown:0,direction:0,distance:0,fuel:100,temp:20,oil:0,volts:12.4};
+    }
+    function select(state,next) {
+        if(!["P","R","N","D"].includes(next))return false;
+        if(state.v>1.4 && (next==="P" || (next==="R"&&state.direction===1) || (next==="D"&&state.direction===-1)))return false;
+        if(next!==state.selector && state.v<.2){state.gear=1;state.shift=0;state.cooldown=0;state.direction=0;}
+        state.selector=next;
+        return true;
+    }
+    function tick(s,car,input,dt) {
+        const active=!!input.engineOn && s.fuel>0;
+        const mode=modes[input.mode] || modes.Sport;
+        const th=active && input.throttle ? 1:0, br=input.brake?1:0;
+        s.throttle=approach(s.throttle,th,th?mode.response:5,dt);
+        s.brake=approach(s.brake,br,br?5.5:6,dt);
+        s.clutch=approach(s.clutch,input.clutch?1:0,8,dt);
+        s.shift=Math.max(0,s.shift-dt);
+        s.cooldown=Math.max(0,s.cooldown-dt);
+        const forward=s.selector==="D", reverse=s.selector==="R", connected=forward||reverse;
+        const engaged=connected && s.clutch<.95;
+        const gearIndex=clamp(s.gear-1,0,car.gearSpeeds.length-1);
+        const shiftPoint=car.redline*(.56+(mode.shift-.56)*s.throttle);
+        if(active && forward && engaged && s.cooldown===0){
+            const inputRPM=s.v/car.gearSpeeds[gearIndex]*car.redline;
+            if(s.gear<car.ratios.length && inputRPM>shiftPoint){
+                s.gear++;s.shift=car.shiftTime;s.cooldown=car.shiftTime+.45;
+            }else if(s.gear>1 && s.v/car.gearSpeeds[gearIndex-1]*car.redline<shiftPoint-car.redline*.15){
+                s.gear--;s.shift=car.shiftTime;s.cooldown=car.shiftTime+.45;
+            }
+        }
+        const maxV=reverse?Math.min(car.vmax,36/KMH):car.vmax;
+        const gearV=reverse?maxV*1.10:car.gearSpeeds[s.gear-1];
+        const wheelRPM=s.v/gearV*car.redline;
+        const freeRPM=car.idle+(car.redline-car.idle)*s.throttle*.985;
+        // Torque converter / clutch slip allows engine RPM to rise away from rest.
+        const stallRPM=car.idle+(car.redline-car.idle)*s.throttle*.31;
+        let targetRPM=engaged ? Math.max(car.idle,wheelRPM,stallRPM) : freeRPM;
+        if(s.shift>0)targetRPM=Math.max(car.idle,wheelRPM);
+        if(engaged && s.clutch>.02)targetRPM+= (freeRPM-targetRPM)*s.clutch;
+        s.rpm=smooth(s.rpm,active?clamp(targetRPM,car.idle,car.redline):0,active?(engaged?.16:.28):.22,dt);
+
+        const previous=s.v;
+        const onRoad=s.v>.02;
+        const rolling=onRoad?car.roll:0;
+        const aero=car.drag*s.v*s.v;
+        const engineDrag=active && engaged && onRoad
+            ? mode.brakeEngine*(1-s.throttle)*(1-s.clutch)*Math.min(1,s.v/5) : 0;
+        const powerLimit=car.powerPerKg/Math.max(s.v,2);
+        const shiftCut=s.shift>0 ? .22:1;
+        let drive=active && connected
+            ? Math.min(car.launch,powerLimit)*s.throttle*mode.power*(1-s.clutch)*shiftCut*(1-s.brake) : 0;
+        // Reverse is intentionally low-speed; near maximum speed the limiter cuts torque.
+        if(reverse)drive=Math.min(2.2,drive)*clamp((maxV-s.v)/1.4,0,1);
+        if(forward)drive*=clamp((car.vmax-s.v)/.35,0,1);
+        const park=s.selector==="P" ? (s.v>.01?car.brake:0):0;
+        const decel=rolling+aero+engineDrag+car.brake*s.brake+park;
+        s.v=clamp(s.v+(drive-decel)*dt,0,car.vmax);
+        if(reverse && previous<=maxV)s.v=Math.min(maxV,s.v);
+        if(s.v<.025 && drive<.12)s.v=0;
+        if(s.v===0)s.direction=0;
+        else if(!s.direction)s.direction=reverse?-1:1;
+        s.distance+=(previous+s.v)*.5*dt/1000;
+        s.fuel=clamp(s.fuel-(active?(.00055+.0025*s.throttle*Math.max(.15,s.rpm/car.redline))*dt:0),0,100);
+        s.temp=smooth(s.temp,active?84+17*s.throttle-6*(s.v/car.vmax):20,active?160:300,dt);
+        s.oil=active?1.3+4.5*s.rpm/car.redline:0;
+        s.volts=active?13.8+.5*s.rpm/car.redline:12.4;
+    }
+    // Small integration steps keep performance nearly identical on 30/60/120 Hz displays.
+    function step(state,car,input,elapsed){
+        let remaining=clamp(elapsed,0,.25);
+        while(remaining>1e-8){const dt=Math.min(remaining,1/120);tick(state,car,input,dt);remaining-=dt;}
+        return state;
+    }
+    return {configure,fresh,select,step,modes,KMH};
+})();
+if(typeof module!=="undefined")module.exports=TorquePhysics;

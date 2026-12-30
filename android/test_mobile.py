@@ -36,7 +36,7 @@ try:
         time.sleep(.7)
         riding=execute("return {throttle,speed,rpm,gear}")
         print("  hold:",riding,flush=True)
-        assert riding["throttle"]>50 and riding["speed"]>0 and riding["gear"]=="D",riding
+        assert riding["throttle"]>50 and 1<riding["speed"]<55 and riding["gear"]=="D",riding
         request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchEnd","touchPoints":[]}})
         for i in range(30):
             release=execute("return {throttle, key:!!keys.KeyW,pointers:activePointers.size}")
@@ -44,6 +44,11 @@ try:
             time.sleep(.1)
         print("  release:",release,flush=True)
         assert release["throttle"] == 0 and not release["key"] and release["pointers"] == 0,release
+        # Garage must include 33 working selections; changing car resets simulation state.
+        count=execute("return document.querySelectorAll('#carSelect option').length")
+        assert count==33,count
+        execute("const el=document.getElementById('carSelect');el.value='Maruti Suzuki Swift';el.dispatchEvent(new Event('change'));")
+        assert execute("return currentTopSpeed===165 && speed===0 && gear==='N' && car.name==='Maruti Suzuki Swift'")
         execute("document.getElementById('startStop').click()")
     request(pre,method="DELETE")
 finally:

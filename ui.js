@@ -6,7 +6,7 @@ const Buttons = document.querySelectorAll(".mode");
 const modeText = document.querySelector(".modeText");
 
 const dashboard = document.getElementById("dashboard");
-const warningIcons = document.querySelectorAll(".warningBar div");
+const warningIcons = document.querySelectorAll(".warningBar > div:not(.shiftLights)");
 
 let currentMode = "Race";
 
@@ -14,71 +14,16 @@ let currentMode = "Race";
         DRIVE MODES
 --------------------------*/
 
+const modeColors={Race:"#ff3030","Sport+":"#ff6600",Sport:"#00c6ff",Comfort:"#00ff8c",Eco:"#66ff00"};
 modeButtons.forEach(button=>{
-
     button.onclick=()=>{
-
-        modeButtons.forEach(b=>b.classList.remove("active"));
-
-        button.classList.add("active");
-
-        currentMode=button.innerText;
-
-        modeText.innerText=currentMode.toUpperCase();
-
-        switch(currentMode){
-
-            case "Race":
-
-                document.documentElement.style
-                .setProperty("--accent","#ff3030");
-
-                throttleResponse=1.4;
-
-                break;
-
-            case "Sport+":
-
-                document.documentElement.style
-                .setProperty("--accent","#ff6600");
-
-                throttleResponse=1.25;
-
-                break;
-
-            case "Sport":
-
-                document.documentElement.style
-                .setProperty("--accent","#00c6ff");
-
-                throttleResponse=1.05;
-
-                break;
-
-            case "Comfort":
-
-                document.documentElement.style
-                .setProperty("--accent","#00ff8c");
-
-                throttleResponse=.85;
-
-                break;
-
-            case "Eco":
-
-                document.documentElement.style
-                .setProperty("--accent","#66ff00");
-
-                throttleResponse=.65;
-
-                break;
-
-        }
-
+        modeButtons.forEach(b=>b.classList.toggle("active",b===button));
+        driveMode=button.textContent.trim();
+        currentMode=driveMode;
+        modeText.textContent=driveMode.toUpperCase();
+        document.documentElement.style.setProperty("--accent",modeColors[driveMode]);
     };
-
 });
-
 /*--------------------------
      START BUTTON GLOW
 --------------------------*/

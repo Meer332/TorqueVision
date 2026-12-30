@@ -131,3 +131,6 @@ html, body { width: 100%; overflow-x: hidden; }
     #dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
     .cluster { grid-column: 1 / -1; grid-row: 1; }
 }
+
+.gearDetail { min-height: 1em; color: #aaa; font-size: clamp(8px, 1.1vw, 14px); white-space: nowrap; }
+#carSelect { min-width: 0; width: 100%; }

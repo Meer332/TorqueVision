@@ -25,23 +25,9 @@ if(progress>80) status.innerHTML="System Ready...";
 
     clearInterval(timer);
 
-    // Gauge sweep
-    let oldSpeed = speed;
-    let oldRPM = rpm;
-
-    speed = currentTopSpeed;
-    rpm = maxRPM;
-
+    bootSweep = true;
     updateShiftLights(true);
-
-    setTimeout(()=>{
-
-        speed = 0;
-        rpm = idleRPM;
-
-        updateShiftLights(false);
-
-    },700);
+    setTimeout(()=>{ bootSweep = false; updateShiftLights(false); },700);
 
     bootScreen.style.opacity="0";
     bootScreen.style.transition="opacity .8s";

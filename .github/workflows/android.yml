@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test driving physics and vehicle profiles
+        run: node android/test_physics.js
       - name: Build signed installable APK
         run: bash android/build.sh
       - name: Test dashboard in phone and desktop viewports

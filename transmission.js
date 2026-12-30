@@ -16,6 +16,7 @@ gearButtons.forEach(button=>{
     button.onclick=()=>{
 
         gear = button.innerText;
+        gearButtons.forEach(b => b.classList.toggle("active", b === button));
 
         gearDisplay.textContent = gear;
 

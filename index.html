@@ -2,10 +2,10 @@
 <html lang="en">
 
 <head>
-    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="icon" type="image/png" href="favicon.png">
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
 <title>TorqueVision Dashboard</title>
 
@@ -464,7 +464,7 @@ START
 
 <button>R</button>
 
-<button>N</button>
+<button class="active">N</button>
 
 <button>D</button>
 
@@ -476,29 +476,11 @@ START
 
 <h3>Pedals</h3>
 
-<label>Throttle</label>
+<button type="button" class="pedalButton" data-pedal="throttle" aria-label="Hold throttle"><span class="pedalText">Throttle<kbd>W / ↑</kbd></span><span class="progress" style="display:block"><span id="throttleFill" style="display:block"></span></span></button>
 
-<div class="progress">
+<button type="button" class="pedalButton" data-pedal="brake" aria-label="Hold brake"><span class="pedalText">Brake<kbd>S / ↓</kbd></span><span class="progress" style="display:block"><span id="brakeFill" style="display:block"></span></span></button>
 
-<div id="throttleFill"></div>
-
-</div>
-
-<label>Brake</label>
-
-<div class="progress">
-
-<div id="brakeFill"></div>
-
-</div>
-
-<label>Clutch</label>
-
-<div class="progress">
-
-<div id="clutchFill"></div>
-
-</div>
+<button type="button" class="pedalButton" data-pedal="clutch" aria-label="Hold clutch"><span class="pedalText">Clutch<kbd>Shift</kbd></span><span class="progress" style="display:block"><span id="clutchFill" style="display:block"></span></span></button>
 
 </div>
 
@@ -535,12 +517,12 @@ START
 
 </footer>
 
-<script src="boot.js"></script>
-<script src="cars.js"></script>
 <script src="sounds.js"></script>
 <script src="transmission.js"></script>
-<script src="controls.js"></script>
 <script src="engine.js"></script>
+<script src="cars.js"></script>
+<script src="controls.js"></script>
+<script src="boot.js"></script>
 <script src="gauges.js"></script>
 <script src="ui.js"></script>
 <script src="app.js"></script>

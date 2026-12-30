@@ -26,3 +26,7 @@ TorqueVision is a realistic automotive dashboard simulator built using HTML, CSS
 
 Designed & Developed by Meer Nigam
 Updated deployment.
+
+## Android
+
+Build the installable APK using `bash android/build.sh` with JDK 17 or newer and Android SDK platform/build tools 34 or newer. The Android build is fully offline at runtime; touch and desktop controls are both supported.

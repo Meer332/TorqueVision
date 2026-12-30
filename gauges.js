@@ -169,60 +169,14 @@ function updateGauges(){
 
 function updateShiftLights(force=false){
 
-    const lights =
-        document.querySelectorAll(".shiftLight");
-
-    if(!lights.length) return;
-
-    lights.forEach(light=>{
-
-        light.classList.remove(
-            "green",
-            "yellow",
-            "red",
-            "flash"
-        );
-
-    });
-
     const percent = force ? 1 : rpm / maxRPM;
-
-    if(percent > 0.60){
-
-        lights[0]?.classList.add("green");
-
-    }
-
-    if(percent > 0.70){
-
-        lights[1]?.classList.add("green");
-
-    }
-
-    if(percent > 0.80){
-
-        lights[2]?.classList.add("yellow");
-
-    }
-
-    if(percent > 0.88){
-
-        lights[3]?.classList.add("yellow");
-
-    }
-
-    if(percent > 0.94){
-
-        lights[4]?.classList.add("red");
-
-    }
-
-    if(percent > 0.98){
-
-        lights.forEach(l=>l.classList.add("flash"));
-
-    }
-
+    document.querySelectorAll(".shiftLights .led").forEach((light,i,all)=>{
+        const threshold = .48 + i / Math.max(1, all.length-1) * .49;
+        const on = percent >= threshold;
+        light.classList.toggle("active", on && i < all.length * .58);
+        light.classList.toggle("orange", on && i >= all.length * .58 && i < all.length * .82);
+        light.classList.toggle("red", on && i >= all.length * .82);
+    });
 }
 
 /*=========================================
@@ -406,3 +360,25 @@ function updateMiniNeedle(id, percent){
         `rotate(${angle}deg)`;
 
 }
+function drawDial(ticks,numbers,max,step,divisor=1) {
+    ticks.replaceChildren(); numbers.replaceChildren();
+    const count=Math.ceil(max/step);
+    for(let i=0;i<=count;i++){
+        const value=i===count?max:i*step;
+        const angle=(130+value/max*280)*Math.PI/180;
+        const x=r=>250+r*Math.cos(angle), y=r=>250+r*Math.sin(angle);
+        const line=document.createElementNS(SVG_NS,"line");
+        line.setAttribute("x1",x(155)); line.setAttribute("y1",y(155));
+        line.setAttribute("x2",x(185)); line.setAttribute("y2",y(185));
+        line.setAttribute("stroke-width","4"); ticks.append(line);
+        const text=document.createElementNS(SVG_NS,"text");
+        text.setAttribute("x",x(132)); text.setAttribute("y",y(132));
+        text.textContent=Math.round(value/divisor*10)/10; numbers.append(text);
+    }
+}
+function drawDials(){
+    drawDial(speedTicks,speedNumbers,currentTopSpeed,40);
+    drawDial(rpmTicks,rpmNumbers,maxRPM,1000,1000);
+}
+drawDials();
+carSelect.addEventListener("change",drawDials);

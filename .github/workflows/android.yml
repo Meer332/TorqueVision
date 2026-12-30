@@ -1,0 +1,19 @@
+name: Build TorqueVision Android
+on:
+  push:
+    branches: [android-mobile]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build signed installable APK
+        run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TorqueVision-APK
+          path: android/build/TorqueVision.apk
+          if-no-files-found: error

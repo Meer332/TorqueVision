@@ -62,10 +62,11 @@ try:
         themes=execute("""const names=Object.keys(cars);return names.map(name=>{
           const el=document.getElementById('carSelect');el.value=name;el.dispatchEvent(new Event('change'));
           const c=document.querySelector('.cluster'),g=[...c.querySelectorAll('.gauge')].map(n=>n.getBoundingClientRect().width);
-          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),audio:EngineAudio.profile.name}
+          toggleManual();const bottom=document.querySelector('.right-panel').getBoundingClientRect().bottom;toggleManual();
+          return {name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name}
         });""")
         assert len(themes)==33 and len(set(t["car"] for t in themes))==33,themes
-        assert all(t["width"]<=w+1 and t["minGauge"]>90 and t["name"]==t["audio"] for t in themes),themes
+        assert all(t["width"]<=w+1 and t["minGauge"]>90 and t["bottom"]<=h+1 and t["name"]==t["audio"] for t in themes),themes
         # Verify mode menu changes both simulator and active cluster, preserving car theme.
         for mode in ["Race","Sport+","Sport","Comfort","Eco"]:
             result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")

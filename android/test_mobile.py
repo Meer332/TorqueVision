@@ -30,7 +30,8 @@ try:
         assert info["width"]==w and info["scrollWidth"]<=w+1, f"Horizontal overflow: {info}"
         assert min(info["gaugeWidths"])>90, f"Gauge too small: {info}"
         assert info["controlBottom"]<=h+1, f"Controls below viewport: {info}"
-        execute("document.getElementById('startStop').click();document.querySelector('.gearButtons button:last-child').click();document.querySelector('[data-pedal=throttle]').scrollIntoView({block:'nearest'});")
+        request(pre+"/goog/cdp/execute",{"cmd":"Runtime.evaluate","params":{"expression":"document.getElementById('startStop').click()","userGesture":True}})
+        execute("document.querySelector('.gearButtons button:last-child').click();document.querySelector('[data-pedal=throttle]').scrollIntoView({block:'nearest'});")
         box=execute("let r=document.querySelector('[data-pedal=throttle]').getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}")
         request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchStart","touchPoints":[box]}})
         time.sleep(.7)
@@ -62,7 +63,13 @@ try:
         assert execute("return sim.gear")==before
         execute("document.getElementById('transmissionMode').click()")
         assert execute("return !sim.manual && document.getElementById('shiftControls').hidden")
-        assert execute("return EngineAudio.running && EngineAudio.context && EngineAudio.profile.name==='Ferrari SF90' && EngineAudio.context.state==='running'")
+        audio=execute("return {running:EngineAudio.running,backend:EngineAudio.backend,state:EngineAudio.context?.state,name:EngineAudio.profile?.name,error:EngineAudio.error,on:engineOn}")
+        if audio["backend"]=="web" and audio.get("state")!="running":
+            # A real gesture is required by some Chrome/WebView audio policies.
+            request(pre+"/goog/cdp/execute",{"cmd":"Runtime.evaluate","params":{"expression":"document.getElementById('muteSound').click()","userGesture":True}})
+            time.sleep(.35)
+            audio=execute("return {running:EngineAudio.running,backend:EngineAudio.backend,state:EngineAudio.context?.state,name:EngineAudio.profile?.name,error:EngineAudio.error,on:engineOn}")
+        assert audio["running"] and audio["backend"]=="web" and audio['state']=="running" and audio["name"]=="Ferrari SF90",audio
         # Test each car's active cluster; different layouts still fit this display.
         themes=execute("""const names=Object.keys(cars);function hashCanvas(c){let hash=2166136261;const data=c.getContext("2d").getImageData(0,0,c.width,c.height).data;for(let i=0;i<data.length;i+=17)hash=Math.imul(hash^data[i],16777619);return hash>>>0;}return names.map(name=>{
           const el=document.getElementById('carSelect');el.value=name;el.dispatchEvent(new Event('change'));
@@ -163,7 +170,12 @@ try:
     assert execute("return EngineAudio.muted && bridgeCalls.mute.at(-1) && bridgeCalls.update.at(-1).at(-1)")
     execute("document.getElementById('muteSound').click();document.getElementById('startStop').click();bridgeCalls.fail=true;document.getElementById('startStop').click()")
     time.sleep(.3)
-    assert execute("return EngineAudio.backend==='web' && EngineAudio.context.state==='running' && bridgeCalls.stop>0")
+    audio=execute("return {backend:EngineAudio.backend,state:EngineAudio.context?.state,error:EngineAudio.error,stop:bridgeCalls.stop}")
+    if audio["backend"]=="web" and audio.get("state")!="running":
+        request(pre+"/goog/cdp/execute",{"cmd":"Runtime.evaluate","params":{"expression":"document.getElementById('muteSound').click()","userGesture":True}})
+        time.sleep(.35)
+        audio=execute("return {backend:EngineAudio.backend,state:EngineAudio.context?.state,error:EngineAudio.error,stop:bridgeCalls.stop}")
+    assert audio["backend"]=="web" and audio.get("state")=="running" and audio["stop"]>0,audio
     print("PASS: Android audio bridge preference, per-car/mode parameters, mute, and Web Audio fallback.",flush=True)
     request(pre,method="DELETE")
 finally:

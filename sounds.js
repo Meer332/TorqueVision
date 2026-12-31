@@ -2,7 +2,7 @@
    Audio is driven by actual simulated RPM, load and gear state, not playback speed. */
 const EngineAudio = (() => {
     let ctx=null, graph=null, profile=null, running=false, previousLoad=0, previousRPM=0, lastPop=0, lastUpdate=0;
-    let muted=false, masterLevel=.82, backend="none", lastNative=0;
+    let muted=false, masterLevel=.82, backend="none", lastNative=0, lastError="";
     const native=window.TorqueNativeAudio||null;
     const minmax=(n,a,b)=>Math.max(a,Math.min(b,n));
     const param=(p,v,t=.045)=>p.setTargetAtTime(v,ctx.currentTime,t);
@@ -37,7 +37,7 @@ const EngineAudio = (() => {
             [exhaust,intake,mechanical,turbine,noise].forEach(n=>n.start());
             graph={master,engineBus,exhaust,intake,mechanical,turbine,exLP,resonance,inHP,inLP,exG,inG,mechG,turboG,noiseBP,noiseLP,noiseG,noiseBuf};
             return true;
-        }catch(e){console.warn("Engine audio unavailable",e);try{ctx?.close();}catch(_){}ctx=null;graph=null;return false;}
+        }catch(e){lastError=String(e);console.warn("Engine audio unavailable",e);try{ctx?.close();}catch(_){}ctx=null;graph=null;return false;}
     }
     function setCar(name){
         profile=engineProfile(name);previousLoad=0;previousRPM=0;
@@ -75,16 +75,18 @@ const EngineAudio = (() => {
     }
     function startWeb(name){
         if(!build()){running=false;backend="none";syncButton();return false;}
-        backend="web";running=true;
+        backend="web";running=true;lastError="";
         try{
             setCar(name);
-            const resume=ctx.resume();if(resume&&resume.then)resume.then(syncButton).catch(syncButton);
+            const resume=ctx.resume();if(resume&&resume.then)resume.then(syncButton).catch(e=>{lastError=String(e);syncButton();});
             lastUpdate=0;param(graph.master,muted?0:masterLevel,.025);param(graph.engineBus,1,.04);
-            graph.exhaust.frequency.setValueAtTime(3,ctx.currentTime);
-            graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.25);
-            noiseBurst(.32,profile.resonance*5+700,.14+profile.body*.055,.26);
+            // The optional ignition transient must never prevent continuous engine sound.
+            try{graph.exhaust.frequency.setValueAtTime(3,ctx.currentTime);
+                graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.25);
+                noiseBurst(.32,profile.resonance*5+700,.14+profile.body*.055,.26);
+            }catch(e){lastError=String(e);console.warn("Ignition effect unavailable",e);}
             ctx.onstatechange=syncButton;syncButton();return true;
-        }catch(e){console.warn("Web audio startup failed",e);running=false;backend="none";syncButton();return false;}
+        }catch(e){lastError=String(e);console.warn("Web audio startup failed",e);running=false;backend="none";syncButton();return false;}
     }
     function start(name){
         if(backend==="native")try{native.stopEngine();}catch(e){}
@@ -164,7 +166,7 @@ const EngineAudio = (() => {
         if(!muted&&typeof engineOn!=="undefined"&&engineOn&&backend==="web"&&ctx?.state!=="running")ctx.resume().then(syncButton).catch(syncButton);
         syncButton();return muted;
     }
-    return {start,stop,setCar,shift,update,muteToggle,get profile(){return profile;},get context(){return ctx;},get running(){return running;},get backend(){return backend;},get muted(){return muted;}};
+    return {start,stop,setCar,shift,update,muteToggle,get profile(){return profile;},get context(){return ctx;},get running(){return running;},get backend(){return backend;},get muted(){return muted;},get error(){return lastError;}};
 })();
 function startEngineSounds(){EngineAudio.start(car.name);}
 function stopEngineSounds(){EngineAudio.stop();}

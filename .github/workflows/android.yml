@@ -16,6 +16,7 @@ jobs:
           node android/test_v13.js
           node android/test_interiors.js
           node android/test_brakes.js
+          node android/test_web_audio.js
           mkdir -p /tmp/torquevision-audio-test
           javac -d /tmp/torquevision-audio-test android/EngineSynth.java android/NativeAudioTest.java
           node android/native_audio_inputs.js | java -cp /tmp/torquevision-audio-test com.meernigam.torquevision.NativeAudioTest

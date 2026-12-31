@@ -79,7 +79,7 @@ const EngineAudio = (() => {
         try{
             setCar(name);
             const resume=ctx.resume();if(resume&&resume.then)resume.then(syncButton).catch(e=>{lastError=String(e);syncButton();});
-            lastUpdate=0;param(graph.master,muted?0:masterLevel,.025);param(graph.engineBus,1,.04);
+            lastUpdate=0;param(graph.master.gain,muted?0:masterLevel,.025);param(graph.engineBus.gain,1,.04);
             // The optional ignition transient must never prevent continuous engine sound.
             try{graph.exhaust.frequency.setValueAtTime(3,ctx.currentTime);
                 graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.25);
@@ -90,7 +90,7 @@ const EngineAudio = (() => {
     }
     function start(name){
         if(backend==="native")try{native.stopEngine();}catch(e){}
-        if(graph){param(graph.engineBus,0,.025);param(graph.master,0,.025);}
+        if(graph){param(graph.engineBus.gain,0,.025);param(graph.master.gain,0,.025);}
         backend="none";profile=engineProfile(name);previousLoad=0;previousRPM=0;
         // Prefer the Android AudioTrack path, which works even if WebView sound is blocked.
         if(native && typeof native.startEngine==="function"){
@@ -110,7 +110,7 @@ const EngineAudio = (() => {
     function stop(){
         running=false;
         if(backend==="native"&&native)try{native.stopEngine();}catch(e){}
-        if(graph){param(graph.engineBus,0,.08);param(graph.master,0,.08);param(graph.turboG,0,.08);}
+        if(graph){param(graph.engineBus.gain,0,.08);param(graph.master.gain,0,.08);param(graph.turboG.gain,0,.08);}
         backend="none";previousLoad=0;syncButton();
     }
     function shift(modeName,down=false){
@@ -162,7 +162,7 @@ const EngineAudio = (() => {
         if(!muted&&typeof engineOn!=="undefined"&&engineOn&&(!running||backend==="none"||(backend==="web"&&ctx?.state!=="running"))){start(car.name);syncButton();return false;}
         muted=!muted;
         if(backend==="native"&&native)try{native.setMuted(muted);const m=SoundModes[driveMode]||SoundModes.Sport;native.updateEngine(sim.rpm,sim.throttle,m.volume,m.open,m.whine,m.pops,sim.shift>0,muted);}catch(e){}
-        if(graph&&backend==="web")param(graph.master,muted?0:masterLevel,.05);
+        if(graph&&backend==="web")param(graph.master.gain,muted?0:masterLevel,.05);
         if(!muted&&typeof engineOn!=="undefined"&&engineOn&&backend==="web"&&ctx?.state!=="running")ctx.resume().then(syncButton).catch(syncButton);
         syncButton();return muted;
     }

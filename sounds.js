@@ -2,7 +2,8 @@
    Audio is driven by actual simulated RPM, load and gear state, not playback speed. */
 const EngineAudio = (() => {
     let ctx=null, graph=null, profile=null, running=false, previousLoad=0, previousRPM=0, lastPop=0, lastUpdate=0;
-    let muted=false, masterLevel=.62;
+    let muted=false, masterLevel=.82, backend="none", lastNative=0;
+    const native=window.TorqueNativeAudio||null;
     const minmax=(n,a,b)=>Math.max(a,Math.min(b,n));
     const param=(p,v,t=.045)=>p.setTargetAtTime(v,ctx.currentTime,t);
     function nodeFilter(type,f,q=0.7){
@@ -11,7 +12,7 @@ const EngineAudio = (() => {
     function gain(v=0){const g=ctx.createGain();g.gain.value=v;return g;}
     function oscillator(type="sine"){const o=ctx.createOscillator();o.type=type;o.frequency.value=20;return o;}
     function build(){
-        if(ctx)return true;
+        if(ctx&&graph)return true;
         const Audio=window.AudioContext||window.webkitAudioContext;
         if(!Audio)return false;
         try{
@@ -36,10 +37,11 @@ const EngineAudio = (() => {
             [exhaust,intake,mechanical,turbine,noise].forEach(n=>n.start());
             graph={master,engineBus,exhaust,intake,mechanical,turbine,exLP,resonance,inHP,inLP,exG,inG,mechG,turboG,noiseBP,noiseLP,noiseG,noiseBuf};
             return true;
-        }catch(e){console.warn("Engine audio unavailable",e);return false;}
+        }catch(e){console.warn("Engine audio unavailable",e);try{ctx?.close();}catch(_){}ctx=null;graph=null;return false;}
     }
     function setCar(name){
         profile=engineProfile(name);previousLoad=0;previousRPM=0;
+        if(backend==="native"&&native){try{if(!native.setProfile(...nativeArgs()))fallback();}catch(e){fallback();}return;}
         if(!graph)return;
         for(const [osc,layer] of [[graph.exhaust,"exhaust"],[graph.intake,"intake"]]){
             const w=firingWave(profile,layer);
@@ -58,30 +60,74 @@ const EngineAudio = (() => {
         n.start(time,Math.random()*.8);n.stop(time+duration+.03);
         n.onended=()=>{n.disconnect();lp.disconnect();g.disconnect();};
     }
+    function nativeArgs(){
+        const p=profile;
+        return [p.cylinders,p.layout,p.induction,p.body,p.rasp,p.uneven,p.resonance,p.boost,car.idle,car.redline];
+    }
+    function syncButton(){
+        const button=document.getElementById("muteSound");if(!button)return;
+        const needsRetry=!muted&&typeof engineOn!=="undefined"&&engineOn&&(!running||backend==="none"||(backend==="web"&&ctx?.state!=="running"));
+        button.textContent=muted?"♪ OFF":needsRetry?"♪ RETRY":"♪ ON";
+        button.setAttribute("aria-pressed",String(muted));
+        const path=backend==="native"?"Android media audio":backend==="web"?"Web Audio":"Engine audio";
+        button.title=needsRetry?"Tap to retry sound":path+" — use your media volume";
+        button.setAttribute("aria-label",needsRetry?"Retry engine audio":muted?"Unmute engine sound":"Mute engine sound");
+    }
+    function startWeb(name){
+        if(!build()){running=false;backend="none";syncButton();return false;}
+        backend="web";running=true;
+        try{
+            setCar(name);
+            const resume=ctx.resume();if(resume&&resume.then)resume.then(syncButton).catch(syncButton);
+            lastUpdate=0;param(graph.master,muted?0:masterLevel,.025);param(graph.engineBus,1,.04);
+            graph.exhaust.frequency.setValueAtTime(3,ctx.currentTime);
+            graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.25);
+            noiseBurst(.32,profile.resonance*5+700,.14+profile.body*.055,.26);
+            ctx.onstatechange=syncButton;syncButton();return true;
+        }catch(e){console.warn("Web audio startup failed",e);running=false;backend="none";syncButton();return false;}
+    }
     function start(name){
-        if(!build())return false;
-        ctx.resume().catch(()=>{});
-        setCar(name);running=true;
-        lastUpdate=0;param(graph.master,muted?0:masterLevel,.03);param(graph.engineBus,1,.06);
-        // Starter motor / ignition: a low, rattling crank followed by a brief catch.
-        graph.exhaust.frequency.setValueAtTime(1.5,ctx.currentTime);
-        graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.33);
-        noiseBurst(.32,profile.resonance*5+700,.13+profile.body*.055,.26);
-        return true;
+        if(backend==="native")try{native.stopEngine();}catch(e){}
+        if(graph){param(graph.engineBus,0,.025);param(graph.master,0,.025);}
+        backend="none";profile=engineProfile(name);previousLoad=0;previousRPM=0;
+        // Prefer the Android AudioTrack path, which works even if WebView sound is blocked.
+        if(native && typeof native.startEngine==="function"){
+            try{
+                native.setMuted(muted);
+                if(native.startEngine(...nativeArgs())){
+                    backend="native";running=true;lastNative=0;syncButton();return true;
+                }
+            }catch(e){console.warn("Native audio unavailable; using Web Audio",e);}
+        }
+        return startWeb(name);
+    }
+    function fallback(){
+        if(native)try{native.stopEngine();}catch(e){}
+        backend="none";return startWeb(profile.name);
     }
     function stop(){
         running=false;
-        if(graph){param(graph.engineBus,0,.16);param(graph.turboG,0,.08);noiseBurst(.15,profile?profile.resonance*2:400,.045);}
-        previousLoad=0;
+        if(backend==="native"&&native)try{native.stopEngine();}catch(e){}
+        if(graph){param(graph.engineBus,0,.08);param(graph.master,0,.08);param(graph.turboG,0,.08);}
+        backend="none";previousLoad=0;syncButton();
     }
     function shift(modeName,down=false){
-        if(!running||muted||!graph)return;
+        if(!running||muted||backend!=="web"||!graph)return;
         const m=SoundModes[modeName]||SoundModes.Sport;
         noiseBurst(.11,down?1600:950,.07*m.shift*(.5+profile.body));
         if(profile.boost>0)noiseBurst(.20,4300,.075*profile.boost*m.whine,.15);
     }
     function update(state,car,modeName,on){
-        if(!graph||!profile||!running||!on)return;
+        if(!profile||!running||!on)return;
+        if(backend==="native"){
+            const now=performance.now();
+            if(now-lastNative<30)return;lastNative=now;
+            const m=SoundModes[modeName]||SoundModes.Sport;
+            try{if(!native.updateEngine(state.rpm,state.throttle,m.volume,m.open,m.whine,m.pops,state.shift>0,muted))fallback();}
+            catch(e){fallback();}
+            return;
+        }
+        if(!graph||!ctx)return;
         const now=ctx.currentTime;
         if(now-lastUpdate<.025)return;
         lastUpdate=now;
@@ -96,9 +142,9 @@ const EngineAudio = (() => {
         param(graph.exLP.frequency,Math.min(6500,230+p.resonance*1.55+fraction*(1400+2300*p.rasp)*m.open+load*950*m.open),.06);
         param(graph.resonance.gain,2+p.body*5*(.65+load*.35),.08);
         param(graph.inLP.frequency,550+fraction*4000*m.open+load*650,.07);
-        param(graph.exG.gain,(.075+.22*load+.10*fraction)*(.58+p.body*.42)*m.volume,.06);
-        param(graph.inG.gain,(.013+.085*load+.063*fraction)*p.rasp*m.open*m.volume,.05);
-        param(graph.mechG.gain,(.012+.014*fraction)*p.body*m.volume,.07);
+        param(graph.exG.gain,(.15+.32*load+.14*fraction)*(.70+p.body*.30)*(.35+.65*m.volume),.06);
+        param(graph.inG.gain,(.025+.12*load+.075*fraction)*p.rasp*(.45+.55*m.open)*(.4+.6*m.volume),.05);
+        param(graph.mechG.gain,(.025+.022*fraction)*p.body*(.4+.6*m.volume),.07);
         const boost=p.boost*(p.induction==="supercharged"?Math.max(.2,load):load)*fraction;
         param(graph.turbine.frequency,(p.induction==="supercharged"?380:740)+fraction*(p.induction==="supercharged"?2200:3900)+load*190,.07);
         param(graph.turboG.gain,boost*(p.induction==="supercharged"?.038:.017)*m.whine,.12);
@@ -111,10 +157,14 @@ const EngineAudio = (() => {
         previousLoad=load;previousRPM=state.rpm;
     }
     function muteToggle(){
-        muted=!muted;if(graph)param(graph.master,muted?0:masterLevel,.05);
-        return muted;
+        if(!muted&&typeof engineOn!=="undefined"&&engineOn&&(!running||backend==="none"||(backend==="web"&&ctx?.state!=="running"))){start(car.name);syncButton();return false;}
+        muted=!muted;
+        if(backend==="native"&&native)try{native.setMuted(muted);const m=SoundModes[driveMode]||SoundModes.Sport;native.updateEngine(sim.rpm,sim.throttle,m.volume,m.open,m.whine,m.pops,sim.shift>0,muted);}catch(e){}
+        if(graph&&backend==="web")param(graph.master,muted?0:masterLevel,.05);
+        if(!muted&&typeof engineOn!=="undefined"&&engineOn&&backend==="web"&&ctx?.state!=="running")ctx.resume().then(syncButton).catch(syncButton);
+        syncButton();return muted;
     }
-    return {start,stop,setCar,shift,update,muteToggle,get profile(){return profile;},get context(){return ctx;},get running(){return running;}};
+    return {start,stop,setCar,shift,update,muteToggle,get profile(){return profile;},get context(){return ctx;},get running(){return running;},get backend(){return backend;},get muted(){return muted;}};
 })();
 function startEngineSounds(){EngineAudio.start(car.name);}
 function stopEngineSounds(){EngineAudio.stop();}

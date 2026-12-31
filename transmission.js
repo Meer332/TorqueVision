@@ -13,6 +13,5 @@ document.addEventListener("keydown",e=>{
  if(e.code==="KeyE"){e.preventDefault();manualShift(1);}
 });
 document.getElementById("muteSound").addEventListener("click",e=>{
- const mute=EngineAudio.muteToggle();e.currentTarget.textContent=mute?"♪ OFF":"♪ ON";
- e.currentTarget.setAttribute("aria-pressed",String(mute));e.currentTarget.setAttribute("aria-label",mute?"Unmute engine sound":"Mute engine sound");
+ EngineAudio.muteToggle();
 });

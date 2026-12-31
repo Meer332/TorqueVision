@@ -366,6 +366,23 @@ ODO
 
 </div>
 
+<!-- Brake disc temperature -->
+<div class="miniGauge" id="brakeTempGauge" data-heat="normal" title="Simulated front brake-disc temperature">
+<svg class="miniDial" viewBox="0 0 220 220" aria-hidden="true">
+<circle cx="110" cy="110" r="95" class="outerChrome"/>
+<circle cx="110" cy="110" r="88" class="innerChrome"/>
+<circle cx="110" cy="110" r="80" class="dialFace"/>
+<path id="brakeTempRail"></path>
+<path id="brakeTempRed"></path>
+<path id="brakeTempArc"></path>
+<g id="brakeTempTicks"></g>
+<line id="brakeTempNeedle" class="miniNeedle" x1="110" y1="110" x2="110" y2="56"/>
+<circle cx="110" cy="110" r="8" class="brakeTempHub"/>
+</svg>
+<div class="miniValue" id="brakeTempValue">20°C</div>
+<span>Brakes</span>
+</div>
+
 <div id="cabinWheelFrame"><canvas id="cabinWheel" tabindex="0" aria-label="Steering wheel, drag left or right to turn. Steering is visual only." title="Drag to turn the steering wheel"></canvas></div>
 
 <!-- Oil -->
@@ -498,7 +515,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.5</p>
+        <p><strong>Version</strong> 1.6</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 

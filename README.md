@@ -46,3 +46,8 @@ All 33 cars have two working physical-style analogue instruments. Each car has a
 ## v1.5.0 — dedicated cabin interiors
 
 All 33 cars now load a dedicated original Canvas-rendered cockpit surround: individually selected dashboard architecture, upholstery, material texture, air vents, steering-wheel geometry, spokes, console, windshield rake and lighting. Every drive mode changes the cabin ambient illumination. The Cabin/Gauges switch toggles the art without altering the car, transmission, audio or gauges. The wheel can be dragged or moved with the left/right arrow keys and returns to centre; steering is cosmetic in this dashboard simulator. Designs are car-inspired artwork, not OEM replicas or photographs. All art is generated offline.
+
+## v1.6.0 — Android audio, brakes and landscape
+The Android activity requests sensorLandscape independently of system auto-rotate and uses the media volume stream.
+Native AudioTrack PCM rendering uses per-car pressure pulses, revs, load, induction, shifts and drive-mode ambience; Web Audio remains available on the web and as a fallback. Audio can be muted or retried via the sound button.
+A simulated brake-disc temperature gauge estimates front brake heat from friction work and cooling from road speed. Its capacity and high-temperature band vary by vehicle. These are approximate simulation values, not manufacturer temperature specifications.

@@ -47,12 +47,18 @@ const TorquePhysics = (() => {
         }
         car.launch=(low+high)/2;
         car.brake=raw.brake || 8.5;
+        // Approximate front-disc thermal capacity (J/K) and fading thresholds.
+        // Larger performance brakes have more thermal capacity and ventilation.
+        const performance=clamp((car.hp/car.weight-.06)/.55,0,1);
+        car.brakeHeatCapacity=car.weight*(4.4+2.2*performance);
+        car.brakeCooling=1+performance*.34;
+        car.brakeWarn=600+100*performance;
         car.shiftTime=raw.shiftTime || .18;
         car.gearSpeeds=car.ratios.map(r=>car.vmax*1.05*car.ratios[car.ratios.length-1]/r);
         return car;
     }
     function fresh(car,engineOn=false) {
-        return {v:0,rpm:engineOn?car.idle:0,throttle:0,brake:0,clutch:0,gear:1,selector:"N",manual:false,shift:0,cooldown:0,direction:0,distance:0,fuel:100,temp:20,oil:0,volts:12.4};
+        return {v:0,rpm:engineOn?car.idle:0,throttle:0,brake:0,clutch:0,gear:1,selector:"N",manual:false,shift:0,cooldown:0,direction:0,distance:0,fuel:100,temp:20,brakeTemp:20,oil:0,volts:12.4};
     }
     function select(state,next) {
         if(!["P","R","N","D"].includes(next))return false;
@@ -127,10 +133,19 @@ const TorquePhysics = (() => {
         if(reverse)drive=Math.min(2.2,drive)*clamp((maxV-s.v)/1.4,0,1);
         if(forward)drive*=clamp((car.vmax-s.v)/.35,0,1);
         const park=s.selector==="P" ? (s.v>.01?car.brake:0):0;
-        const decel=rolling+aero+engineDrag+car.brake*s.brake+park;
+        const serviceBrake=car.brake*s.brake;
+        const decel=rolling+aero+engineDrag+serviceBrake+park;
         s.v=clamp(s.v+(drive-decel)*dt,0,car.vmax);
         if(reverse && previous<=maxV)s.v=Math.min(maxV,s.v);
         if(s.v<.025 && drive<.12)s.v=0;
+        // Front brake discs absorb ~68% of the mechanical work removed by the service brakes.
+        // At rest there is no frictional energy, even if the pedal remains held.
+        const meanV=(previous+s.v)*.5;
+        const frictionWork=car.weight*serviceBrake*meanV*dt;
+        const available=car.weight*(.5*previous*previous+drive*meanV*dt);
+        const heatJ=.68*Math.max(0,Math.min(frictionWork,available));
+        const cooled=smooth(s.brakeTemp,20,Math.max(28,125/(1+meanV*.065)/car.brakeCooling),dt);
+        s.brakeTemp=clamp(cooled+heatJ/car.brakeHeatCapacity,20,1250);
         if(s.v===0)s.direction=0;
         else if(!s.direction)s.direction=reverse?-1:1;
         s.distance+=(previous+s.v)*.5*dt/1000;

@@ -132,6 +132,10 @@ updateMiniNeedle(
     ((batteryVoltage - 12) / 3) * 100
 );
 
+    // 20–1200 °C: live calibrated brake temperature meter with a fixed high-temperature band.
+    const heat=Math.max(0,Math.min(1,(brakeTemp-20)/1180));
+    document.getElementById("brakeTempArc").setAttribute("d",describeArc(110,110,72,-120,-120+240*heat));
+    document.getElementById("brakeTempNeedle").style.transform=`rotate(${-120+240*heat}deg)`;
     updateShiftLights();
 
     requestAnimationFrame(animate);
@@ -230,6 +234,21 @@ createMiniArc("fuelArc");
 createMiniArc("tempArcMini");
 createMiniArc("oilArc");
 createMiniArc("voltArc");
+function drawBrakeScale(){
+    const ticks=document.getElementById("brakeTempTicks");
+    ticks.replaceChildren();
+    const warning=Math.max(0,Math.min(1,(car.brakeWarn-20)/1180));
+    document.getElementById("brakeTempRed").setAttribute("d",describeArc(110,110,78,-120+240*warning,120));
+    document.getElementById("brakeTempRail").setAttribute("d",describeArc(110,110,78,-120,120));
+    for(const value of [20,250,500,750,1000,1200]){
+        const angle=-120+240*(value-20)/1180;
+        const a=polar(110,110,57,angle),b=polar(110,110,68,angle);
+        const line=document.createElementNS(SVG_NS,"line");
+        for(const [key,num] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))line.setAttribute(key,num);
+        line.setAttribute("class","brakeTick");ticks.append(line);
+    }
+}
+
 
 /*=========================================
         UPDATE MINI GAUGES
@@ -311,6 +330,7 @@ function drawDials(){
     rpmScale=analogScale(clusterTheme,true,maxRPM);
     decorateDial(document.getElementById("speedSvg"),false,speedScale);
     decorateDial(document.getElementById("rpmSvg"),true,rpmScale);
+    drawBrakeScale();
     speedNeedle=document.getElementById("speedNeedle");rpmNeedle=document.getElementById("rpmNeedle");
     drawDial(speedTicks,speedNumbers,speedScale);drawDial(rpmTicks,rpmNumbers,rpmScale);
     displayedSpeed=speed;displayedRPM=rpm;

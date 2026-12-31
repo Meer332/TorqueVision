@@ -76,3 +76,25 @@
  #dashboard.cabinEnabled .cabinLower .miniGauge span{font-size:9px;}
 }
 @media(max-width:330px){#cabinMaterial{display:none!important;}}
+
+/* Fifth auxiliary instrument: keep every control above the fold. */
+#cabinWheelFrame { flex-basis:26%; max-width:200px; }
+#brakeTempRail,#brakeTempRed,#brakeTempArc {fill:none;stroke-linecap:round;}
+#brakeTempRail {stroke:#4b5055;stroke-width:5;}
+#brakeTempRed {stroke:#e54a46;stroke-width:8;}
+#brakeTempArc {stroke:var(--accent);stroke-width:7;}
+.brakeTick{stroke:var(--dial-ink);stroke-width:3.8;stroke-linecap:round;}
+.brakeTempHub{fill:var(--dial-face);stroke:var(--dial-bezel);stroke-width:3;}
+#brakeTempGauge[data-heat="warm"] #brakeTempValue,#brakeTempGauge[data-heat="warm"] .miniNeedle{color:#ffb054;stroke:#ffb054;}
+#brakeTempGauge[data-heat="hot"] #brakeTempValue,#brakeTempGauge[data-heat="hot"] .miniNeedle{color:#ff5353;stroke:#ff5353;}
+#brakeTempGauge[data-heat="warm"] #brakeTempArc{stroke:#ffb054;}
+#brakeTempGauge[data-heat="hot"] #brakeTempArc{stroke:#ff5353;}
+@media(max-width:420px) and (orientation:portrait){
+ #cabinWheelFrame{flex-basis:25%;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge span{white-space:nowrap;font-size:8px;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge .miniValue{font-size:10px;}
+}
+@media(max-height:650px) and (orientation:landscape),(max-width:1050px) and (orientation:landscape){
+ #cabinWheelFrame{max-width:min(200px,26dvh);flex-basis:26%;}
+ #dashboard.cabinEnabled .cabinLower .miniGauge span{font-size:8px;white-space:nowrap;}
+}

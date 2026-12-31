@@ -112,6 +112,13 @@ try:
                 time.sleep(.15)
                 png=request(pre+"/screenshot")
                 (preview/(name.replace(" ","-")+".png")).write_bytes(base64.b64decode(png))
+        # Brake temperature readout and calibrated needle must remain visible.
+        result=execute("""const old=sim.brakeTemp;sim.brakeTemp=800;renderEngine();
+            const gauge=document.getElementById("brakeTempGauge"), rect=gauge.getBoundingClientRect();
+            const result={value:document.getElementById("brakeTempValue").textContent,warning:gauge.dataset.heat,
+              width:rect.width,height:rect.height,bottom:rect.bottom};
+            sim.brakeTemp=old;renderEngine();return result;""")
+        assert result["value"]=="800°C" and result["warning"]=="hot" and result["width"]>25 and result["bottom"]<=h+1,result
         # Garage must include 33 working selections; changing car resets simulation state.
         count=execute("return document.querySelectorAll('#carSelect option').length")
         assert count==33,count
@@ -129,6 +136,35 @@ try:
     assert isinstance(rendered,list) and len(rendered)==33,rendered
     assert len(set(a["hash"] for a in rendered))==33 and all(.02<a["rms"]<1 for a in rendered),rendered
     print("PASS: all 33 audio waveforms rendered with Web Audio.",flush=True)
+    # Validate the exact JavaScript bridge selection and parameter flow without assuming
+    # a desktop browser can instantiate Android's AudioTrack. Native PCM is tested on JVM.
+    request(pre+"/goog/cdp/execute",{"cmd":"Page.addScriptToEvaluateOnNewDocument","params":{"source":"""
+      window.bridgeCalls={start:[],profile:[],update:[],mute:[],stop:0,fail:false};
+      window.TorqueNativeAudio={
+       startEngine(...a){bridgeCalls.start.push(a);return !bridgeCalls.fail;},
+       setProfile(...a){bridgeCalls.profile.push(a);return true;},
+       updateEngine(...a){bridgeCalls.update.push(a);return true;},
+       setMuted(v){bridgeCalls.mute.push(v);},
+       stopEngine(){bridgeCalls.stop++;}
+      };"""}})
+    request(pre+"/url",{"url":url})
+    for i in range(50):
+        if execute("return !document.getElementById('bootScreen')"): break
+        time.sleep(.1)
+    execute("document.getElementById('startStop').click()")
+    time.sleep(.35)
+    native=execute("return {backend:EngineAudio.backend,start:bridgeCalls.start[0],updates:bridgeCalls.update.length}")
+    assert native["backend"]=="native" and native["start"][0]==8 and len(native["start"])==10 and native["updates"]>0,native
+    execute("const el=document.getElementById('carSelect');el.value='Dodge Challenger Hellcat';el.dispatchEvent(new Event('change'));[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()==='Eco').click()")
+    time.sleep(.15)
+    result=execute("return {p:bridgeCalls.profile.at(-1),u:bridgeCalls.update.at(-1)}")
+    assert result["p"][2]=="supercharged" and abs(result["u"][2]-.31)<.001,result
+    execute("document.getElementById('muteSound').click()")
+    assert execute("return EngineAudio.muted && bridgeCalls.mute.at(-1) && bridgeCalls.update.at(-1).at(-1)")
+    execute("document.getElementById('muteSound').click();document.getElementById('startStop').click();bridgeCalls.fail=true;document.getElementById('startStop').click()")
+    time.sleep(.3)
+    assert execute("return EngineAudio.backend==='web' && EngineAudio.context.state==='running' && bridgeCalls.stop>0")
+    print("PASS: Android audio bridge preference, per-car/mode parameters, mute, and Web Audio fallback.",flush=True)
     request(pre,method="DELETE")
 finally:
     service.terminate()

@@ -8,6 +8,8 @@ const brakeFill=document.getElementById("brakeFill");
 const clutchFill=document.getElementById("clutchFill");
 const tempFill=document.getElementById("tempFill");
 const tempValue=document.getElementById("tempValue");
+const brakeTempValue=document.getElementById("brakeTempValue");
+const brakeTempGauge=document.getElementById("brakeTempGauge");
 const fuelValue=document.getElementById("fuelValue");
 const oilValue=document.getElementById("oilValue");
 const voltValue=document.getElementById("voltValue");
@@ -16,7 +18,7 @@ const gearDetail=document.getElementById("gearDetail");
 let engineOn=false, driveMode="Race", gear="N";
 let car= cars["Ferrari SF90"];
 let sim=TorquePhysics.fresh(car);
-let speed=0,rpm=0,throttle=0,brake=0,coolantTemp=20,fuelLevel=100,oilPressure=0,batteryVoltage=12.4;
+let speed=0,rpm=0,throttle=0,brake=0,coolantTemp=20,brakeTemp=20,fuelLevel=100,oilPressure=0,batteryVoltage=12.4;
 let currentTopSpeed=car.topSpeed,idleRPM=car.idle,maxRPM=car.redline,currentGear=1;
 let lastFrame=null;
 let previousShift=0;
@@ -74,10 +76,12 @@ function manualShift(delta){
 }
 function renderEngine(){
     speed=sim.v*TorquePhysics.KMH;rpm=sim.rpm;throttle=sim.throttle*100;brake=sim.brake*100;
-    coolantTemp=sim.temp;fuelLevel=sim.fuel;oilPressure=sim.oil;batteryVoltage=sim.volts;
+    coolantTemp=sim.temp;brakeTemp=sim.brakeTemp;fuelLevel=sim.fuel;oilPressure=sim.oil;batteryVoltage=sim.volts;
     throttleFill.style.width=throttle+"%";brakeFill.style.width=brake+"%";clutchFill.style.width=(sim.clutch*100)+"%";
     tempFill.style.width=100*Math.max(0,Math.min(1,(sim.temp-20)/100))+"%";
     tempValue.textContent=Math.round(sim.temp)+"°C";
+    brakeTempValue.textContent=Math.round(sim.brakeTemp)+"°C";
+    brakeTempGauge.dataset.heat=sim.brakeTemp>=car.brakeWarn?"hot":sim.brakeTemp>=car.brakeWarn*.65?"warm":"normal";
     fuelValue.textContent=Math.round(sim.fuel)+"%";
     oilValue.textContent=sim.oil.toFixed(1);
     voltValue.textContent=sim.volts.toFixed(1)+"V";

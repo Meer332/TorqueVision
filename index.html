@@ -494,11 +494,11 @@ START
 
 <div class="pedals">
 
-<div class="pedalHeader"><h3 title="Press and slide left or right for pedal pressure">Pedals</h3><button type="button" id="muteSound" aria-label="Mute engine sound" aria-pressed="false">♪ ON</button></div>
+<div class="pedalHeader"><h3 title="Hold and slide up for more pedal pressure; down for less">Pedals ↑</h3><button type="button" id="muteSound" aria-label="Mute engine sound" aria-pressed="false">♪ ON</button></div>
 
-<button type="button" class="pedalButton" data-pedal="throttle" role="slider" aria-label="Accelerator pressure, hold and slide left or right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="pedalText">Accel <span id="throttlePercent">0%</span></span><span class="progress" style="display:block"><span id="throttleFill" style="display:block"></span></span></button>
+<button type="button" class="pedalButton verticalPedal" data-pedal="brake" role="slider" aria-label="Brake pressure, hold and slide up or down" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress" aria-hidden="true"><span id="brakeFill"></span></span><span class="pedalText">Brake <span id="brakePercent">0%</span></span></button>
 
-<button type="button" class="pedalButton" data-pedal="brake" role="slider" aria-label="Brake pressure, hold and slide left or right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="pedalText">Brake <span id="brakePercent">0%</span></span><span class="progress" style="display:block"><span id="brakeFill" style="display:block"></span></span></button>
+<button type="button" class="pedalButton verticalPedal" data-pedal="throttle" role="slider" aria-label="Accelerator pressure, hold and slide up or down" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress" aria-hidden="true"><span id="throttleFill"></span></span><span class="pedalText">Accel <span id="throttlePercent">0%</span></span></button>
 
 <button type="button" class="pedalButton" data-pedal="clutch" aria-label="Hold clutch"><span class="pedalText">Clutch<kbd>Shift</kbd></span><span class="progress" style="display:block"><span id="clutchFill" style="display:block"></span></span></button>
 

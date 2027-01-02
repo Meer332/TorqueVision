@@ -1,12 +1,12 @@
-// Momentary analogue touch pedals. Each touch sets a pressure by its horizontal
-// position and can move independently, so two fingers can brake and accelerate.
+// Momentary analogue touch pedals. Each touch sets a pressure by its vertical
+// position (bottom = 0%, top = 100%) and can move independently, so two fingers can brake and accelerate.
 const pedalInput={throttle:0,brake:0,clutch:0};
 const activePointers=new Map();
 const keyboardPedals={throttle:0,brake:0,clutch:0};
-function pedalLevel(button,x){
+function pedalLevel(button,y){
     if(button.dataset.pedal==="clutch")return 1;
-    const r=button.getBoundingClientRect(),pad=Math.min(10,r.width*.08);
-    return Math.max(0,Math.min(1,(x-r.left-pad)/Math.max(1,r.width-2*pad)));
+    const r=button.querySelector(".progress").getBoundingClientRect();
+    return Math.max(0,Math.min(1,(r.bottom-y)/Math.max(1,r.height)));
 }
 function refreshPedals(){
     for(const name of Object.keys(pedalInput)){
@@ -33,28 +33,28 @@ document.querySelectorAll(".pedalButton").forEach(button=>{
         if(event.pointerType==="mouse"&&event.button!==0)return;
         event.preventDefault();
         try{button.setPointerCapture(event.pointerId);}catch(_){}
-        activePointers.set(event.pointerId,{name,level:pedalLevel(button,event.clientX)});
+        activePointers.set(event.pointerId,{name,level:pedalLevel(button,event.clientY)});
         refreshPedals();
     });
     button.addEventListener("pointermove",event=>{
         const item=activePointers.get(event.pointerId);
         if(!item||item.name!==name)return;
-        item.level=pedalLevel(button,event.clientX);refreshPedals();
+        item.level=pedalLevel(button,event.clientY);refreshPedals();
     });
     ["pointerup","pointercancel","lostpointercapture"].forEach(type=>button.addEventListener(type,releasePointer));
     button.addEventListener("contextmenu",e=>e.preventDefault());
     // Space/Enter holds the focused pedal; arrow keys provide pressure steps
     // without relying on touch or on a particular phone's pressure sensor.
     button.addEventListener("keydown",e=>{
-        if(["Space","Enter","ArrowLeft","ArrowRight"].includes(e.code)){
+        if(["Space","Enter","ArrowUp","ArrowDown"].includes(e.code)){
             e.preventDefault();e.stopPropagation();
             if(e.code==="Space"||e.code==="Enter"||name==="clutch")keyboardPedals[name]=1;
-            else keyboardPedals[name]=Math.max(0,Math.min(1,(keyboardPedals[name]||0)+(e.code==="ArrowRight"?.1:-.1)));
+            else keyboardPedals[name]=Math.max(0,Math.min(1,(keyboardPedals[name]||0)+(e.code==="ArrowUp"?.1:-.1)));
             refreshPedals();
         }
     });
     button.addEventListener("keyup",e=>{
-        if(["Space","Enter","ArrowLeft","ArrowRight"].includes(e.code)){
+        if(["Space","Enter","ArrowUp","ArrowDown"].includes(e.code)){
             e.preventDefault();e.stopPropagation();keyboardPedals[name]=0;refreshPedals();
         }
     });

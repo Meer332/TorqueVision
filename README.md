@@ -56,3 +56,7 @@ A simulated brake-disc temperature gauge estimates front brake heat from frictio
 - All 33 cars use the supplied manufacturer-specification PDF's trims, units, verified torque, weights, performance and gear counts. Missing figures are labelled as simulation estimates; ranges are preserved.
 - Drag across the accelerator/brake from left (0%) to right (100%) while holding; release to return to zero. Both pedals can be controlled independently. W/S remain full-pressure keyboard controls.
 - Native engine synthesis uses per-car cylinder-bank firing, displacement, exhaust paths and resonances, muffling, intake, induction, hybrid whine and drive-mode acoustics. This is original model-based synthesis, not authentic manufacturer recordings.
+
+## v1.7.1 — Vertical progressive pedals
+- Hold and slide the accelerator or brake upwards for more pressure, downwards for less. Fill grows from bottom to top; release returns the pedal to 0%.
+- Side-by-side brake (left) and accelerator (right) with taller touch targets; the clutch remains a momentary button.

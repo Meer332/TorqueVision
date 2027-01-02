@@ -32,19 +32,32 @@ try:
         assert info["controlBottom"]<=h+1, f"Controls below viewport: {info}"
         request(pre+"/goog/cdp/execute",{"cmd":"Runtime.evaluate","params":{"expression":"document.getElementById('startStop').click()","userGesture":True}})
         execute("document.querySelector('.gearButtons button:last-child').click();document.querySelector('[data-pedal=throttle]').scrollIntoView({block:'nearest'});")
-        def pedal_point(name,level):
-            return execute("const r=document.querySelector('[data-pedal="+name+"]').getBoundingClientRect();const p=Math.min(10,r.width*.08);return {x:Math.round(r.left+p+(r.width-2*p)*"+str(level)+"),y:Math.round(r.top+r.height/2)}")
+        def pedal_point(name,level,hpos=.5):
+            return execute("const r=document.querySelector('[data-pedal="+name+"] .progress').getBoundingClientRect();return {x:Math.round(r.left+r.width*"+str(hpos)+"),y:Math.round(r.bottom-r.height*"+str(level)+")}")
         def touch(event,points):
             request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":event,"touchPoints":points}})
+        geometry=execute("""return ['brake','throttle'].map(name=>{
+          const b=document.querySelector('[data-pedal='+name+']'),r=b.querySelector('.progress').getBoundingClientRect();
+          return {name,height:r.height,left:r.left,orientation:b.getAttribute('aria-orientation'),low:pedalLevel(b,r.bottom),high:pedalLevel(b,r.top),outside:pedalLevel(b,r.top-30)};
+        });""")
+        assert all(g["height"]>=70 and g["orientation"]=="vertical" and g["low"]==0 and g["high"]==1 and g["outside"]==1 for g in geometry) and geometry[0]["left"]<geometry[1]["left"],geometry
         touch("touchStart",[pedal_point("throttle",.25)])
         time.sleep(.35)
         low=execute("return {throttle,speed,pressure:pedalInput.throttle}")
         assert .20<low["pressure"]<.30 and 20<low["throttle"]<30,low
+        touch("touchMove",[pedal_point("throttle",.25,.8)])
+        time.sleep(.1)
+        assert abs(execute("return pedalInput.throttle")-low["pressure"])<.02, "Horizontal motion changed pressure"
         touch("touchMove",[pedal_point("throttle",.75)])
         time.sleep(.4)
         riding=execute("return {throttle,speed,rpm,gear,pressure:pedalInput.throttle}")
         print("  progressive accelerator:",low,riding,flush=True)
         assert .70<riding["pressure"]<.80 and 70<riding["throttle"]<80 and riding["speed"]>low["speed"] and riding["gear"]=="D",riding
+        fill=execute("""const f=throttleFill.getBoundingClientRect(),r=throttleFill.parentElement.getBoundingClientRect();return {ratio:f.height/r.height,bottom:Math.abs(f.bottom-r.bottom),width:f.width/r.width}""")
+        assert .70<fill["ratio"]<.80 and fill["bottom"]<1 and fill["width"]>.95,fill
+        touch("touchMove",[pedal_point("throttle",.40)])
+        time.sleep(.15)
+        assert .35<execute("return pedalInput.throttle")<.45, "Downward slide did not reduce pressure"
         touch("touchEnd",[])
         for i in range(30):
             release=execute("return {throttle, key:!!keys.KeyW,pointers:activePointers.size,pressure:pedalInput.throttle}")

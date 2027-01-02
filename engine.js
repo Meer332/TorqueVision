@@ -87,7 +87,7 @@ function manualShift(delta){
 function renderEngine(){
     speed=sim.v*TorquePhysics.KMH;rpm=sim.rpm;throttle=sim.throttle*100;brake=sim.brake*100;
     coolantTemp=sim.temp;brakeTemp=sim.brakeTemp;fuelLevel=sim.fuel;oilPressure=sim.oil;batteryVoltage=sim.volts;
-    throttleFill.style.width=throttle+"%";brakeFill.style.width=brake+"%";clutchFill.style.width=(sim.clutch*100)+"%";
+    throttleFill.style.height=throttle+"%";brakeFill.style.height=brake+"%";clutchFill.style.width=(sim.clutch*100)+"%";
     document.getElementById("throttlePercent").textContent=Math.round(throttle)+"%";
     document.getElementById("brakePercent").textContent=Math.round(brake)+"%";
     tempFill.style.width=100*Math.max(0,Math.min(1,(sim.temp-20)/100))+"%";

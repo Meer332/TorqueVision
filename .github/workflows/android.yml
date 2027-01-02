@@ -13,6 +13,7 @@ jobs:
       - name: Test driving physics and vehicle profiles
         run: |
           node android/test_physics.js
+          node android/test_specs_pedals.js
           node android/test_v13.js
           node android/test_interiors.js
           node android/test_brakes.js

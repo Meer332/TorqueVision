@@ -32,19 +32,36 @@ try:
         assert info["controlBottom"]<=h+1, f"Controls below viewport: {info}"
         request(pre+"/goog/cdp/execute",{"cmd":"Runtime.evaluate","params":{"expression":"document.getElementById('startStop').click()","userGesture":True}})
         execute("document.querySelector('.gearButtons button:last-child').click();document.querySelector('[data-pedal=throttle]').scrollIntoView({block:'nearest'});")
-        box=execute("let r=document.querySelector('[data-pedal=throttle]').getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}")
-        request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchStart","touchPoints":[box]}})
-        time.sleep(.7)
-        riding=execute("return {throttle,speed,rpm,gear}")
-        print("  hold:",riding,flush=True)
-        assert riding["throttle"]>50 and 1<riding["speed"]<55 and riding["gear"]=="D",riding
-        request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":"touchEnd","touchPoints":[]}})
+        def pedal_point(name,level):
+            return execute("const r=document.querySelector('[data-pedal="+name+"]').getBoundingClientRect();const p=Math.min(10,r.width*.08);return {x:Math.round(r.left+p+(r.width-2*p)*"+str(level)+"),y:Math.round(r.top+r.height/2)}")
+        def touch(event,points):
+            request(pre+"/goog/cdp/execute",{"cmd":"Input.dispatchTouchEvent","params":{"type":event,"touchPoints":points}})
+        touch("touchStart",[pedal_point("throttle",.25)])
+        time.sleep(.35)
+        low=execute("return {throttle,speed,pressure:pedalInput.throttle}")
+        assert .20<low["pressure"]<.30 and 20<low["throttle"]<30,low
+        touch("touchMove",[pedal_point("throttle",.75)])
+        time.sleep(.4)
+        riding=execute("return {throttle,speed,rpm,gear,pressure:pedalInput.throttle}")
+        print("  progressive accelerator:",low,riding,flush=True)
+        assert .70<riding["pressure"]<.80 and 70<riding["throttle"]<80 and riding["speed"]>low["speed"] and riding["gear"]=="D",riding
+        touch("touchEnd",[])
         for i in range(30):
-            release=execute("return {throttle, key:!!keys.KeyW,pointers:activePointers.size}")
+            release=execute("return {throttle, key:!!keys.KeyW,pointers:activePointers.size,pressure:pedalInput.throttle}")
             if release["throttle"] == 0: break
             time.sleep(.1)
-        print("  release:",release,flush=True)
-        assert release["throttle"] == 0 and not release["key"] and release["pointers"] == 0,release
+        assert release["throttle"] == 0 and release["pressure"]==0 and not release["key"] and release["pointers"] == 0,release
+        touch("touchStart",[pedal_point("brake",.25)])
+        time.sleep(.27)
+        light=execute("return {brake,pressure:pedalInput.brake,speed}")
+        touch("touchMove",[pedal_point("brake",.75)])
+        time.sleep(.3)
+        heavy=execute("return {brake,pressure:pedalInput.brake,speed}")
+        touch("touchEnd",[])
+        print("  progressive brake:",light,heavy,flush=True)
+        assert .20<light["pressure"]<.30 and .70<heavy["pressure"]<.80 and heavy["brake"]>light["brake"] and heavy["speed"]<=light["speed"],(light,heavy)
+        time.sleep(.3)
+        assert execute("return pedalInput.brake===0 && activePointers.size===0")
         # Select manual, test actual sequential shift and preserve compact fit.
         execute("document.getElementById('transmissionMode').click()")
         assert execute("return sim.manual && !document.getElementById('shiftControls').hidden")
@@ -81,12 +98,12 @@ try:
             return vals[0]===0 && vals.at(-1)===sc.max && Math.abs(dialAngle(sc,0)-sc.start)<1e-9 && Math.abs(dialAngle(sc,sc.max)-(sc.start+sc.sweep))<1e-9;
           });
           CabinView.render();const canvas=document.getElementById("cabinCanvas"),wheel=document.getElementById("cabinWheel");
-          return {interior:CabinView.profile.name,art:canvas.width>0&&canvas.height>0&&wheel.width>0&&wheel.height>0, wheelHash:(innerWidth===873?hashCanvas(wheel):null), sceneHash:(innerWidth===873?hashCanvas(canvas):null),name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name,
+          return {spec:document.getElementById("hp").textContent===cars[name].manufacturer.powerText&&document.getElementById("topSpeed").textContent===(cars[name].manufacturer.speedText??"Not verified"),interior:CabinView.profile.name,art:canvas.width>0&&canvas.height>0&&wheel.width>0&&wheel.height>0, wheelHash:(innerWidth===873?hashCanvas(wheel):null), sceneHash:(innerWidth===873?hashCanvas(canvas):null),name,car:c.dataset.car,instrument:c.dataset.instrument,width:document.documentElement.scrollWidth,minGauge:Math.min(...g),bottom,audio:EngineAudio.profile.name,
             pointer:needles.length===2&&needles.every(n=>getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>5),
             calibration,style:[c.dataset.instrument,c.dataset.needle,c.dataset.tickStyle,c.dataset.finish,speedScale.sweep,rpmScale.sweep].join(':')}
         });""")
         assert len(themes)==33 and len(set(t["car"] for t in themes))==33 and len(set(t["style"] for t in themes))==33,themes
-        assert all(t["pointer"] and t["calibration"] and t["interior"]==t["name"] and t["art"] for t in themes),[(t["name"],t["interior"],t["art"]) for t in themes]
+        assert all(t["spec"] and t["pointer"] and t["calibration"] and t["interior"]==t["name"] and t["art"] for t in themes),[(t["name"],t["interior"],t["art"]) for t in themes]
         if w==873:
             assert len(set(t["wheelHash"] for t in themes))==33 and len(set(t["sceneHash"] for t in themes))==33, "Interiors not individually rendered"
         # Test the interior view switch without changing the simulation state.
@@ -161,7 +178,7 @@ try:
     execute("document.getElementById('startStop').click()")
     time.sleep(.35)
     native=execute("return {backend:EngineAudio.backend,start:bridgeCalls.start[0],updates:bridgeCalls.update.length}")
-    assert native["backend"]=="native" and native["start"][0]==8 and len(native["start"])==10 and native["updates"]>0,native
+    assert native["backend"]=="native" and native["start"][0]==8 and len(native["start"])==16 and native["updates"]>0,native
     execute("const el=document.getElementById('carSelect');el.value='Dodge Challenger Hellcat';el.dispatchEvent(new Event('change'));[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()==='Eco').click()")
     time.sleep(.15)
     result=execute("return {p:bridgeCalls.profile.at(-1),u:bridgeCalls.update.at(-1)}")

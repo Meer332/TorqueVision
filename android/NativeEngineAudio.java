@@ -23,17 +23,17 @@ public final class NativeEngineAudio {
         EngineSynth s=synth;if(s!=null)s.setFocusGain(focusGain);
     };
     public NativeEngineAudio(Context c){manager=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);}
-    private EngineSynth.Profile profile(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline){
-        return new EngineSynth.Profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline);
+    private EngineSynth.Profile profile(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline,double litres,double pipe,double muffle,double intake,double overrun,double hybrid){
+        return new EngineSynth.Profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline,litres,pipe,muffle,intake,overrun,hybrid);
     }
-    @JavascriptInterface public synchronized boolean startEngine(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline){
+    @JavascriptInterface public synchronized boolean startEngine(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline,double litres,double pipe,double muffle,double intake,double overrun,double hybrid){
         stopEngine();
         AudioTrack candidate=null;
         try{
             if(manager==null)return false;
             int min=AudioTrack.getMinBufferSize(EngineSynth.RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
             if(min<=0)return false;
-            EngineSynth s=new EngineSynth(profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline));
+            EngineSynth s=new EngineSynth(profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline,litres,pipe,muffle,intake,overrun,hybrid));
             focusGain=1;
             if(manager.requestAudioFocus(focus,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)return false;
             s.setFocusGain(focusGain);s.setFrame(new EngineSynth.Frame(idle,0,1,1,1,1,muted,false));
@@ -72,9 +72,9 @@ public final class NativeEngineAudio {
             return false;
         }
     }
-    @JavascriptInterface public boolean setProfile(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline){
+    @JavascriptInterface public boolean setProfile(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline,double litres,double pipe,double muffle,double intake,double overrun,double hybrid){
         EngineSynth s=synth;if(!live||s==null)return false;
-        try{s.setProfile(profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline));return true;}catch(Exception e){return false;}
+        try{s.setProfile(profile(cylinders,layout,induction,body,rasp,uneven,resonance,boost,idle,redline,litres,pipe,muffle,intake,overrun,hybrid));return true;}catch(Exception e){return false;}
     }
     @JavascriptInterface public boolean updateEngine(double rpm,double load,double volume,double open,double whine,double pops,boolean shift,boolean isMuted){
         EngineSynth s=synth;if(!live||s==null)return false;

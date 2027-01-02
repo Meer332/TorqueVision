@@ -51,3 +51,8 @@ All 33 cars now load a dedicated original Canvas-rendered cockpit surround: indi
 The Android activity requests sensorLandscape independently of system auto-rotate and uses the media volume stream.
 Native AudioTrack PCM rendering uses per-car pressure pulses, revs, load, induction, shifts and drive-mode ambience; Web Audio remains available on the web and as a fallback. Audio can be muted or retried via the sound button.
 A simulated brake-disc temperature gauge estimates front brake heat from friction work and cooling from road speed. Its capacity and high-temperature band vary by vehicle. These are approximate simulation values, not manufacturer temperature specifications.
+
+## v1.7.0 — Manufacturer specifications, progressive pedals and engine acoustics
+- All 33 cars use the supplied manufacturer-specification PDF's trims, units, verified torque, weights, performance and gear counts. Missing figures are labelled as simulation estimates; ranges are preserved.
+- Drag across the accelerator/brake from left (0%) to right (100%) while holding; release to return to zero. Both pedals can be controlled independently. W/S remain full-pressure keyboard controls.
+- Native engine synthesis uses per-car cylinder-bank firing, displacement, exhaust paths and resonances, muffling, intake, induction, hybrid whine and drive-mode acoustics. This is original model-based synthesis, not authentic manufacturer recordings.

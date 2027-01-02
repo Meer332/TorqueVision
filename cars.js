@@ -1,7 +1,7 @@
 if(typeof module!=="undefined")globalThis.TorquePhysics=require("./physics.js");
-/* Approximate, representative trim specifications and hand-tuned simulator targets.
- * Specific model years/options vary. All figures are gameplay estimates. */
-const catalogue = [
+/* Legacy gameplay estimates are retained only for fields not verified in the attached PDF.
+ * Authoritative display values and verified simulation values come from manufacturer-specs.js. */
+const fallbackCatalogue = [
  // group, name, hp, Nm, kg, km/h, idle, redline, 0–100 s, gears, brake m/s², shift s, colour
  ["Hypercars","Ferrari SF90",986,800,1570,340,900,8500,2.5,8,10.2,.14,"#ff3030"],
  ["Hypercars","Bugatti Chiron",1479,1600,1995,420,750,6700,2.5,7,10.0,.18,"#ff8800"],
@@ -37,6 +37,19 @@ const catalogue = [
  ["Everyday cars","Mahindra Thar 2.0 Turbo",150,320,1780,155,750,5500,11.5,6,7.3,.33,"#c0936b"],
  ["Everyday cars","Tata Nexon Turbo",118,170,1280,180,800,6000,10.7,6,7.8,.33,"#1eafa7"]
 ];
-const cars=Object.fromEntries(catalogue.map(([group,name,hp,torque,weight,topSpeed,idle,redline,seconds100,gears,brake,shiftTime,color])=>
- [name,TorquePhysics.configure({group,name,hp,torque,weight,topSpeed,idle,redline,seconds100,gears,brake,shiftTime,color})]));
+const getManufacturer=typeof module!=="undefined"?require("./manufacturer-specs").manufacturerProfile:manufacturerProfile;
+const cars=Object.fromEntries(fallbackCatalogue.map(([group,name,oldHP,oldTorque,oldWeight,oldSpeed,idle,oldRedline,oldSprint,oldGears,brake,shiftTime,color])=>{
+    const spec=getManufacturer(name);
+    const estimates=[];
+    if(spec.kg===null)estimates.push("weight ~"+oldWeight+" kg");
+    if(spec.kph===null)estimates.push("speed ~"+oldSpeed+" km/h");
+    if(spec.sprint===null)estimates.push("0–100 ~"+oldSprint.toFixed(1)+" s");
+    if(spec.gears===null)estimates.push("gear count "+oldGears);
+    const raw={group,name,hp:spec.hp,torque:spec.torque,weight:spec.kg??oldWeight,
+      topSpeed:spec.kph??oldSpeed,idle,redline:spec.redline??oldRedline,
+      seconds100:spec.sprint??oldSprint,gears:spec.gears??oldGears,brake,shiftTime,color,
+      manufacturer:spec,estimates};
+    return [name,TorquePhysics.configure(raw)];
+}));
+const catalogue=Object.values(cars).map(c=>[c.group,c.name,c.hp,c.torque,c.weight,c.topSpeed,c.idle,c.redline,c.seconds100,c.gears,c.brake,c.shiftTime,c.color]);
 if(typeof module!=="undefined")module.exports={catalogue,cars};

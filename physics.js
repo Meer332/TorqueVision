@@ -16,11 +16,11 @@ const TorquePhysics = (() => {
     };
     // Distinct accelerator maps, shift schedules, overrun and shift durations.
     const modes = {
-        Race:{power:1,response:6,shift:.96,brakeEngine:.72,shiftMultiplier:1,brakeResponse:5.5},
-        "Sport+":{power:.91,response:4.8,shift:.90,brakeEngine:.61,shiftMultiplier:1.12,brakeResponse:5.0},
-        Sport:{power:.79,response:3.8,shift:.82,brakeEngine:.48,shiftMultiplier:1.30,brakeResponse:4.6},
-        Comfort:{power:.63,response:2.6,shift:.69,brakeEngine:.32,shiftMultiplier:1.62,brakeResponse:4.0},
-        Eco:{power:.46,response:1.7,shift:.60,brakeEngine:.18,shiftMultiplier:1.90,brakeResponse:3.8}
+        Race:{power:1,response:6,curve:.85,shift:.96,brakeEngine:.72,shiftMultiplier:1,brakeResponse:5.5},
+        "Sport+":{power:.91,response:4.8,curve:.96,shift:.90,brakeEngine:.61,shiftMultiplier:1.12,brakeResponse:5.0},
+        Sport:{power:.79,response:3.8,curve:1.07,shift:.82,brakeEngine:.48,shiftMultiplier:1.30,brakeResponse:4.6},
+        Comfort:{power:.63,response:2.6,curve:1.23,shift:.69,brakeEngine:.32,shiftMultiplier:1.62,brakeResponse:4.0},
+        Eco:{power:.46,response:1.7,curve:1.45,shift:.60,brakeEngine:.18,shiftMultiplier:1.90,brakeResponse:3.8}
     };
     function configure(raw) {
         const car={...raw, ratios:transmissions[raw.gears] || transmissions[6]};
@@ -55,6 +55,17 @@ const TorquePhysics = (() => {
         car.brakeWarn=600+100*performance;
         car.shiftTime=raw.shiftTime || .18;
         car.gearSpeeds=car.ratios.map(r=>car.vmax*1.05*car.ratios[car.ratios.length-1]/r);
+        // Calibrate against the actual time-stepped launch including throttle ramp and shifts.
+        // PDF sprint figures are targets in Race; unknown figures remain estimates.
+        let l=.7,h=18;
+        for(let i=0;i<15;i++){
+            car.launch=(l+h)/2;
+            const trial=fresh(car,true);select(trial,"D");
+            let elapsed=0;
+            while(trial.v<100/KMH&&elapsed<40){tick(trial,car,{engineOn:true,mode:"Race",throttle:1},1/120);elapsed+=1/120;}
+            if(elapsed>car.seconds100)l=car.launch;else h=car.launch;
+        }
+        car.launch=(l+h)/2;
         return car;
     }
     function fresh(car,engineOn=false) {
@@ -82,10 +93,11 @@ const TorquePhysics = (() => {
     function tick(s,car,input,dt) {
         const active=!!input.engineOn && s.fuel>0;
         const mode=modes[input.mode] || modes.Sport;
-        const th=active && input.throttle ? 1:0, br=input.brake?1:0;
-        s.throttle=approach(s.throttle,th,th?mode.response:5,dt);
-        s.brake=approach(s.brake,br,br?mode.brakeResponse:6,dt);
-        s.clutch=approach(s.clutch,input.clutch?1:0,8,dt);
+        const pressure=v=>typeof v==="number"&&Number.isFinite(v)?clamp(v,0,1):v?1:0;
+        const th=active?pressure(input.throttle):0,br=pressure(input.brake);
+        s.throttle=approach(s.throttle,th,th>s.throttle?mode.response:5,dt);
+        s.brake=approach(s.brake,br,br>s.brake?mode.brakeResponse:6,dt);
+        s.clutch=approach(s.clutch,pressure(input.clutch),8,dt);
         s.shift=Math.max(0,s.shift-dt);
         s.cooldown=Math.max(0,s.cooldown-dt);
         const forward=s.selector==="D", reverse=s.selector==="R", connected=forward||reverse;
@@ -119,8 +131,13 @@ const TorquePhysics = (() => {
             ? mode.brakeEngine*(1-s.throttle)*(1-s.clutch)*Math.min(1,s.v/5) : 0;
         const powerLimit=car.powerPerKg/Math.max(s.v,2);
         const shiftCut=s.shift>0 ? .22:1;
+        const pedalTorque=Math.pow(s.throttle,mode.curve);
+        // Published torque-to-mass influences part-load pulling power; exact torque curves
+        // are not supplied, so interpolate a conservative response rather than invent one.
+        const blend=clamp(.80+car.torque/car.weight*.35,.82,1.08);
+        const mapped=pedalTorque*(1+(blend-1)*(1-s.throttle));
         let drive=active && connected
-            ? Math.min(car.launch,powerLimit)*s.throttle*mode.power*(1-s.clutch)*shiftCut*(1-s.brake) : 0;
+            ? Math.min(car.launch,powerLimit)*mapped*mode.power*(1-s.clutch)*shiftCut*(1-s.brake) : 0;
         if(s.manual && forward){
             // In manual mode, gears actually limit acceleration and maximum wheel speed.
             // High gears at low RPM lug; individual ratios matter, not just the display.
@@ -133,7 +150,7 @@ const TorquePhysics = (() => {
         if(reverse)drive=Math.min(2.2,drive)*clamp((maxV-s.v)/1.4,0,1);
         if(forward)drive*=clamp((car.vmax-s.v)/.35,0,1);
         const park=s.selector==="P" ? (s.v>.01?car.brake:0):0;
-        const serviceBrake=car.brake*s.brake;
+        const serviceBrake=car.brake*Math.pow(s.brake,1.13);
         const decel=rolling+aero+engineDrag+serviceBrake+park;
         s.v=clamp(s.v+(drive-decel)*dt,0,car.vmax);
         if(reverse && previous<=maxV)s.v=Math.min(maxV,s.v);

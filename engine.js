@@ -29,7 +29,7 @@ function populateCars(){
     let previousGroup="",group;
     for(const entry of catalogue) {
         if(entry[0]!==previousGroup){group=document.createElement("optgroup");group.label=entry[0];carSelect.append(group);previousGroup=entry[0];}
-        const opt=document.createElement("option");opt.value=entry[1];opt.textContent=entry[1];group.append(opt);
+        const opt=document.createElement("option");opt.value=entry[1];opt.textContent=cars[entry[1]].manufacturer.displayName;group.append(opt);
     }
 }
 function loadCar(name){
@@ -39,11 +39,21 @@ function loadCar(name){
     gear="N";currentGear=1;previousShift=0;
     speed=0;rpm=engineOn?car.idle:0;
     currentTopSpeed=car.topSpeed;idleRPM=car.idle;maxRPM=car.redline;
-    document.getElementById("hp").textContent=car.hp+" HP";
-    document.getElementById("torque").textContent=car.torque+" Nm";
-    document.getElementById("weight").textContent=car.weight+" kg";
-    document.getElementById("topSpeed").textContent=car.topSpeed+" km/h";
-    applyCluster(car.name);applyDriveLook(driveMode);EngineAudio.setCar(car.name);
+    const spec=car.manufacturer;
+    document.getElementById("hp").textContent=spec.powerText;
+    document.getElementById("torque").textContent=spec.torqueText;
+    document.getElementById("weight").textContent=spec.weightText??"Not verified";
+    document.getElementById("topSpeed").textContent=spec.speedText??"Not verified";
+    document.getElementById("sprint").textContent=spec.sprint===null?"Not verified":spec.sprint.toFixed(1)+" s";
+    document.getElementById("specTrim").textContent=spec.trim;
+    document.getElementById("specEngine").textContent=spec.engine;
+    document.getElementById("specTransmission").textContent=spec.transmission;
+    document.getElementById("specRPM").textContent=spec.redline===null?"RPM limit: simulation estimate "+car.redline:"Max engine RPM: "+spec.redline.toLocaleString("en-US");
+    document.getElementById("specNotes").textContent=spec.notes;
+    const estimates=document.getElementById("specEstimates");
+    estimates.hidden=!car.estimates.length;
+    estimates.textContent=car.estimates.length?"Sim estimates only: "+car.estimates.join(" · "):"";
+    applyCluster(car.name);document.getElementById("clusterName").textContent=spec.displayName;applyDriveLook(driveMode);EngineAudio.setCar(car.name);
     if(typeof releasePedals==="function")releasePedals();
     renderTransmission();
     renderEngine();
@@ -78,6 +88,8 @@ function renderEngine(){
     speed=sim.v*TorquePhysics.KMH;rpm=sim.rpm;throttle=sim.throttle*100;brake=sim.brake*100;
     coolantTemp=sim.temp;brakeTemp=sim.brakeTemp;fuelLevel=sim.fuel;oilPressure=sim.oil;batteryVoltage=sim.volts;
     throttleFill.style.width=throttle+"%";brakeFill.style.width=brake+"%";clutchFill.style.width=(sim.clutch*100)+"%";
+    document.getElementById("throttlePercent").textContent=Math.round(throttle)+"%";
+    document.getElementById("brakePercent").textContent=Math.round(brake)+"%";
     tempFill.style.width=100*Math.max(0,Math.min(1,(sim.temp-20)/100))+"%";
     tempValue.textContent=Math.round(sim.temp)+"°C";
     brakeTempValue.textContent=Math.round(sim.brakeTemp)+"°C";
@@ -100,7 +112,7 @@ function engineLoop(now){
     const elapsed=lastFrame===null?0:Math.min(.25,(now-lastFrame)/1000);
     lastFrame=now;
     if(!document.hidden){
-        const input={engineOn,mode:driveMode,throttle:!!(keys.KeyW||keys.ArrowUp),brake:!!(keys.KeyS||keys.ArrowDown),clutch:!!(keys.ShiftLeft||keys.ShiftRight)};
+        const input={engineOn,mode:driveMode,throttle:Math.max(keys.KeyW||keys.ArrowUp?1:0,typeof pedalInput==="undefined"?0:pedalInput.throttle),brake:Math.max(keys.KeyS||keys.ArrowDown?1:0,typeof pedalInput==="undefined"?0:pedalInput.brake),clutch:Math.max(keys.ShiftLeft||keys.ShiftRight?1:0,typeof pedalInput==="undefined"?0:pedalInput.clutch)};
         TorquePhysics.step(sim,car,input,elapsed);
         if(sim.gear!==currentGear){const down=sim.gear<currentGear;renderTransmission();if(engineOn)EngineAudio.shift(driveMode,down);}
         if(engineOn&&sim.fuel<=0)startStop.click();

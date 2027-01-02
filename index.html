@@ -91,12 +91,16 @@ TorqueVision
 
 <div class="card stats">
 
-<h3>Vehicle Stats</h3>
+<h3>Manufacturer specs</h3>
+<p class="specTrim" id="specTrim">2019 Stradale</p>
 
-<p>Power <span id="hp">1000 HP</span></p>
+<p>Power <span id="hp">1,000 PS</span></p>
 <p>Torque <span id="torque">800 Nm</span></p>
 <p>Weight <span id="weight">1570 Kg</span></p>
-<p>Top Speed <span id="topSpeed">340 km/h</span></p>
+<p>Top speed <span id="topSpeed">340 km/h</span></p>
+<p>0–100 <span id="sprint">2.5 s</span></p>
+<details class="specDetails"><summary>Engine &amp; gearbox</summary><p id="specEngine"></p><p id="specTransmission"></p><p id="specRPM"></p><p id="specNotes"></p></details>
+<div id="specEstimates" class="specEstimates" hidden></div>
 
 </div>
 <a href="about.html" class="aboutBtn">About TorqueVision</a>
@@ -490,11 +494,11 @@ START
 
 <div class="pedals">
 
-<div class="pedalHeader"><h3>Pedals</h3><button type="button" id="muteSound" aria-label="Mute engine sound" aria-pressed="false">♪ ON</button></div>
+<div class="pedalHeader"><h3 title="Press and slide left or right for pedal pressure">Pedals</h3><button type="button" id="muteSound" aria-label="Mute engine sound" aria-pressed="false">♪ ON</button></div>
 
-<button type="button" class="pedalButton" data-pedal="throttle" aria-label="Hold throttle"><span class="pedalText">Throttle<kbd>W / ↑</kbd></span><span class="progress" style="display:block"><span id="throttleFill" style="display:block"></span></span></button>
+<button type="button" class="pedalButton" data-pedal="throttle" role="slider" aria-label="Accelerator pressure, hold and slide left or right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="pedalText">Accel <span id="throttlePercent">0%</span></span><span class="progress" style="display:block"><span id="throttleFill" style="display:block"></span></span></button>
 
-<button type="button" class="pedalButton" data-pedal="brake" aria-label="Hold brake"><span class="pedalText">Brake<kbd>S / ↓</kbd></span><span class="progress" style="display:block"><span id="brakeFill" style="display:block"></span></span></button>
+<button type="button" class="pedalButton" data-pedal="brake" role="slider" aria-label="Brake pressure, hold and slide left or right" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="pedalText">Brake <span id="brakePercent">0%</span></span><span class="progress" style="display:block"><span id="brakeFill" style="display:block"></span></span></button>
 
 <button type="button" class="pedalButton" data-pedal="clutch" aria-label="Hold clutch"><span class="pedalText">Clutch<kbd>Shift</kbd></span><span class="progress" style="display:block"><span id="clutchFill" style="display:block"></span></span></button>
 
@@ -515,7 +519,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.6</p>
+        <p><strong>Version</strong> 1.7</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 
@@ -538,6 +542,7 @@ START
 <script src="clusters.js"></script>
 <script src="interiors.js"></script>
 <script src="physics.js"></script>
+<script src="manufacturer-specs.js"></script>
 <script src="cars.js"></script>
 <script src="engine.js"></script>
 <script src="transmission.js"></script>

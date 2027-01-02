@@ -62,7 +62,7 @@ const EngineAudio = (() => {
     }
     function nativeArgs(){
         const p=profile;
-        return [p.cylinders,p.layout,p.induction,p.body,p.rasp,p.uneven,p.resonance,p.boost,car.idle,car.redline];
+        return [p.cylinders,p.layout,p.induction,p.body,p.rasp,p.uneven,p.resonance,p.boost,car.idle,car.redline,p.litres,p.pipe,p.muffle,p.intake,p.overrun,p.hybrid];
     }
     function syncButton(){
         const button=document.getElementById("muteSound");if(!button)return;
@@ -141,19 +141,19 @@ const EngineAudio = (() => {
         param(graph.exhaust.frequency,crank*(1+flutter),.025);
         param(graph.intake.frequency,crank*(1+.0015*Math.sin(now*7)),.025);
         param(graph.mechanical.frequency,crank*(p.layout==="crossV"?2:Math.max(2,p.cylinders/2)),.04);
-        param(graph.exLP.frequency,Math.min(6500,230+p.resonance*1.55+fraction*(1400+2300*p.rasp)*m.open+load*950*m.open),.06);
+        param(graph.exLP.frequency,Math.min(6500,220+p.resonance*1.65+fraction*(1000+2200*p.rasp)*(1-.55*p.muffle)*m.open+load*1300*m.open),.06);
         param(graph.resonance.gain,2+p.body*5*(.65+load*.35),.08);
         param(graph.inLP.frequency,550+fraction*4000*m.open+load*650,.07);
-        param(graph.exG.gain,(.15+.32*load+.14*fraction)*(.70+p.body*.30)*(.35+.65*m.volume),.06);
-        param(graph.inG.gain,(.025+.12*load+.075*fraction)*p.rasp*(.45+.55*m.open)*(.4+.6*m.volume),.05);
+        param(graph.exG.gain,(.13+.31*load+.18*fraction)*(.64+p.body*.36)*(.42+.58*m.volume)*(1-.20*p.muffle),.06);
+        param(graph.inG.gain,(.028+.14*load+.09*fraction)*p.intake*(.45+.55*m.open)*(.4+.6*m.volume),.05);
         param(graph.mechG.gain,(.025+.022*fraction)*p.body*(.4+.6*m.volume),.07);
         const boost=p.boost*(p.induction==="supercharged"?Math.max(.2,load):load)*fraction;
         param(graph.turbine.frequency,(p.induction==="supercharged"?380:740)+fraction*(p.induction==="supercharged"?2200:3900)+load*190,.07);
         param(graph.turboG.gain,boost*(p.induction==="supercharged"?.038:.017)*m.whine,.12);
         param(graph.noiseBP.frequency,650+p.resonance*1.5+fraction*1750,.10);
         param(graph.noiseG.gain,(.006+.025*fraction+.039*load)*p.rasp*m.volume+boost*.025*m.whine,.08);
-        if(previousLoad>.58&&load<.40&&previousRPM>car.redline*.36&&now-lastPop>.23&&m.pops>0){
-            lastPop=now;noiseBurst(.115,350+p.resonance*5,.09*m.pops*(.5+p.rasp)); 
+        if(previousLoad>.58&&load<.40&&previousRPM>car.redline*.36&&now-lastPop>.23&&m.pops>0&&p.overrun>.25){
+            lastPop=now;noiseBurst(.115,350+p.resonance*5,.09*m.pops*p.overrun*(.5+p.rasp)); 
             if(p.boost>.3)noiseBurst(.23,4800,.055*p.boost*m.whine,.19);
         }
         previousLoad=load;previousRPM=state.rpm;

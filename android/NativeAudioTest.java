@@ -17,7 +17,7 @@ public final class NativeAudioTest {
         Set<Integer> hashes=new HashSet<>();int count=0;
         while((row=r.readLine())!=null){
             String[] a=row.split("\t");
-            EngineSynth.Profile p=new EngineSynth.Profile(Integer.parseInt(a[1]),a[2],a[3],Double.parseDouble(a[4]),Double.parseDouble(a[5]),Double.parseDouble(a[6]),Double.parseDouble(a[7]),Double.parseDouble(a[8]),Double.parseDouble(a[9]),Double.parseDouble(a[10]));
+            EngineSynth.Profile p=new EngineSynth.Profile(Integer.parseInt(a[1]),a[2],a[3],Double.parseDouble(a[4]),Double.parseDouble(a[5]),Double.parseDouble(a[6]),Double.parseDouble(a[7]),Double.parseDouble(a[8]),Double.parseDouble(a[9]),Double.parseDouble(a[10]),Double.parseDouble(a[11]),Double.parseDouble(a[12]),Double.parseDouble(a[13]),Double.parseDouble(a[14]),Double.parseDouble(a[15]),Double.parseDouble(a[16]));
             double previous=1.0;
             for(int i=0;i<MODE.length;i++){
                 EngineSynth s=new EngineSynth(p);

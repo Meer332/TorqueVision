@@ -206,8 +206,8 @@ html, body { width: 100%; overflow-x: hidden; }
 .pedalButton.verticalPedal{position:relative;isolation:isolate;overflow:hidden;cursor:ns-resize;height:144px;min-height:0;padding:7px;justify-content:center;text-align:center;}
 .verticalPedal .progress{display:block;position:absolute;inset:5px;width:auto;height:auto;border-radius:6px;outline:1px solid #ffffff24;z-index:-1;background:repeating-linear-gradient(to top,#242b33 0,#242b33 calc(25% - 1px),#67727b 25%);}
 .verticalPedal .progress>span{display:block;position:absolute;bottom:0;left:0;width:100%;height:0%;border-radius:3px;transition:height .05s linear;}
-.verticalPedal #throttleFill{background:linear-gradient(to top,#08783f,#159957);}
-.verticalPedal #brakeFill{background:linear-gradient(to top,#90232b,#b83d41);}
+.verticalPedal #throttleFill{width:100%;height:0%;background:linear-gradient(to top,#08783f,#159957);}
+.verticalPedal #brakeFill{width:100%;height:0%;background:linear-gradient(to top,#90232b,#b83d41);}
 .verticalPedal .pedalText{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;pointer-events:none;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;}
 .verticalPedal .pedalText span{font-size:17px;font-variant-numeric:tabular-nums;color:#fff;font-weight:800;}
 .pedalButton[data-pedal="clutch"]{grid-column:1/-1;min-height:36px;}

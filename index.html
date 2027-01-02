@@ -70,6 +70,7 @@ TorqueVision
 
 <h3>Select Car</h3>
 
+<input id="garageSearch" type="search" placeholder="Find a car…" aria-label="Search garage" autocomplete="off">
 <select id="carSelect" aria-label="Select car">
 <option>Ferrari SF90</option>
 </select>
@@ -99,9 +100,21 @@ TorqueVision
 <p>Weight <span id="weight">1570 Kg</span></p>
 <p>Top speed <span id="topSpeed">340 km/h</span></p>
 <p>0–100 <span id="sprint">2.5 s</span></p>
-<details class="specDetails"><summary>Engine &amp; gearbox</summary><p id="specEngine"></p><p id="specTransmission"></p><p id="specRPM"></p><p id="specNotes"></p></details>
+<details class="specDetails"><summary>Engine &amp; gearbox</summary><p id="specEngine"></p><p id="specTransmission"></p><p id="specRPM"></p><p id="specNotes"></p><p id="specSource" hidden></p></details>
 <div id="specEstimates" class="specEstimates" hidden></div>
 
+</div>
+<div class="card stats telemetryCard">
+<h3>Performance</h3>
+<p>0–100 <span id="run100">—</span></p>
+<p>¼ mile <span id="runQuarter">—</span></p>
+<p>Best 0–100 <span id="best100">—</span></p>
+<p>Best ¼ mile <span id="bestQuarter">—</span></p>
+<p>Peak speed <span id="peakSpeed">0 km/h</span></p>
+<p>Drive power <span id="drivePower">0 kW</span></p>
+<div id="evTelemetry" hidden><p>Energy used <span id="evUsed">0.00 kWh</span></p><p>Recovered <span id="evRecovered">0.00 kWh</span></p><p>Charge <span id="evCharge">100%</span></p></div>
+<div class="pitActions"><button type="button" id="resetRun">Reset run</button><button type="button" id="pitService">Refuel</button></div>
+<p class="telemetryHint" id="pitHint">Stop in P or N for pit service.</p>
 </div>
 <a href="about.html" class="aboutBtn">About TorqueVision</a>
 
@@ -281,7 +294,7 @@ ODO
 
 </div>
 
-<span>RPM</span>
+<span id="rpmLabel">RPM</span>
 
 </div>
 
@@ -336,7 +349,7 @@ ODO
 
 <div class="miniValue" id="fuelValue">100%</div>
 
-<span>Fuel</span>
+<span id="fuelLabel">Fuel</span>
 
 </div>
 
@@ -366,7 +379,7 @@ ODO
 
 <div class="miniValue" id="tempValue">20°C</div>
 
-<span>Temp</span>
+<span id="tempLabel">Temp</span>
 
 </div>
 
@@ -416,7 +429,7 @@ ODO
 
 <div class="miniValue" id="oilValue">5.0</div>
 
-<span>Oil</span>
+<span id="oilLabel">Oil</span>
 
 </div>
 
@@ -447,7 +460,7 @@ ODO
 
 <div class="miniValue" id="voltValue">14.2V</div>
 
-<span>Volt</span>
+<span id="voltLabel">Volt</span>
 
 </div>
 
@@ -500,7 +513,8 @@ START
 
 <button type="button" class="pedalButton verticalPedal" data-pedal="throttle" role="slider" aria-label="Accelerator pressure, hold and slide up or down" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="progress" aria-hidden="true"><span id="throttleFill"></span></span><span class="pedalText">Accel <span id="throttlePercent">0%</span></span></button>
 
-<button type="button" class="pedalButton" data-pedal="clutch" aria-label="Hold clutch"><span class="pedalText">Clutch<kbd>Shift</kbd></span><span class="progress" style="display:block"><span id="clutchFill" style="display:block"></span></span></button>
+<button id="clutchPedal" type="button" class="pedalButton" data-pedal="clutch" aria-label="Hold clutch"><span class="pedalText">Clutch<kbd>Shift</kbd></span><span class="progress" style="display:block"><span id="clutchFill" style="display:block"></span></span></button>
+<button type="button" id="regenButton" class="regenControl" hidden aria-label="Change regenerative braking strength">REGEN 2</button>
 
 </div>
 
@@ -519,7 +533,7 @@ START
 
     <div class="footerCenter">
 
-        <p><strong>Version</strong> 1.7</p>
+        <p><strong>Version</strong> 2.0</p>
         <p><strong>Engine</strong> JavaScript + SVG</p>
         <p><strong>Status</strong> Stable Release</p>
 
@@ -537,6 +551,7 @@ START
 
 </footer>
 
+<script src="expansion.js"></script>
 <script src="audio-profiles.js"></script>
 <script src="sounds.js"></script>
 <script src="clusters.js"></script>

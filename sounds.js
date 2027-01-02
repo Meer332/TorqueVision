@@ -83,7 +83,7 @@ const EngineAudio = (() => {
             // The optional ignition transient must never prevent continuous engine sound.
             try{graph.exhaust.frequency.setValueAtTime(3,ctx.currentTime);
                 graph.exhaust.frequency.linearRampToValueAtTime(8,ctx.currentTime+.25);
-                noiseBurst(.32,profile.resonance*5+700,.14+profile.body*.055,.26);
+                if(profile.induction!=="electric")noiseBurst(.32,profile.resonance*5+700,.14+profile.body*.055,.26);
             }catch(e){lastError=String(e);console.warn("Ignition effect unavailable",e);}
             ctx.onstatechange=syncButton;syncButton();return true;
         }catch(e){lastError=String(e);console.warn("Web audio startup failed",e);running=false;backend="none";syncButton();return false;}
@@ -114,7 +114,7 @@ const EngineAudio = (() => {
         backend="none";previousLoad=0;syncButton();
     }
     function shift(modeName,down=false){
-        if(!running||muted||backend!=="web"||!graph)return;
+        if(!running||muted||backend!=="web"||!graph||profile.induction==="electric")return;
         const m=SoundModes[modeName]||SoundModes.Sport;
         noiseBurst(.11,down?1600:950,.07*m.shift*(.5+profile.body));
         if(profile.boost>0)noiseBurst(.20,4300,.075*profile.boost*m.whine,.15);
@@ -125,7 +125,7 @@ const EngineAudio = (() => {
             const now=performance.now();
             if(now-lastNative<30)return;lastNative=now;
             const m=SoundModes[modeName]||SoundModes.Sport;
-            try{if(!native.updateEngine(state.rpm,state.throttle,m.volume,m.open,m.whine,m.pops,state.shift>0,muted))fallback();}
+            try{if(!native.updateEngine(state.rpm,car.ev?Math.max(state.throttle,Math.min(.4,state.regenKW/250)):state.throttle,m.volume,m.open,m.whine,m.pops,state.shift>0,muted))fallback();}
             catch(e){fallback();}
             return;
         }
@@ -135,6 +135,20 @@ const EngineAudio = (() => {
         lastUpdate=now;
         const p=profile,m=SoundModes[modeName]||SoundModes.Sport;
         const fraction=minmax(state.rpm/car.redline,0,1),load=minmax(state.throttle,0,1)*(state.shift>0?.30:1);
+        if(p.induction==="electric"){
+            const active=minmax(fraction*18,0,1),motorLoad=Math.max(load,Math.min(.4,state.regenKW/250));
+            const f=Math.max(18,state.rpm/60*(2.2+p.body*2.1+p.cylinders*.23));
+            param(graph.exhaust.frequency,f,.04);
+            param(graph.exLP.frequency, Math.min(8000,800+fraction*4000),.05);
+            param(graph.resonance.gain,0,.05);
+            param(graph.exG.gain,active*(.11+.17*motorLoad+.13*fraction)*m.volume*(1-p.muffle*.38),.05);
+            param(graph.inG.gain,0,.05);param(graph.mechG.gain,0,.05);
+            param(graph.turbine.frequency,330+p.resonance*.85+fraction*(1300+p.boost*1800),.07);
+            param(graph.turboG.gain,active*p.boost*(.012+.07*motorLoad)*m.whine,.07);
+            param(graph.noiseBP.frequency,600+fraction*1700,.10);
+            param(graph.noiseG.gain,active*(.008+.055*fraction)*p.intake*m.volume,.08);
+            previousLoad=motorLoad;previousRPM=state.rpm;return;
+        }
         // A crank cycle spans two revolutions. Firing frequency = RPM * cylinders / 120.
         const crank=Math.max(1.7,state.rpm/120);
         const flutter=Math.sin(now*(p.cylinders+11))*p.uneven*(1-load)*.12;

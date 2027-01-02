@@ -10,7 +10,7 @@ for(const [,name] of catalogue){
  for(const color of [p.upper,p.lower,p.metal,p.stitch])assert(/^#[0-9a-f]{6}$/i.test(color),name+" color invalid");
  assert([2,3,4].includes(p.spokes));
 }
-assert.equal(signatures.size,33);
+assert.equal(signatures.size,50);
 assert.equal(Object.keys(CabinModes).length,5);
 assert.equal(new Set(Object.values(CabinModes).map(x=>x.color)).size,5);
-console.log("PASS: 33 dedicated interior profiles and five distinct ambient lighting modes.");
+console.log("PASS: 50 dedicated interior profiles and five distinct ambient lighting modes.");

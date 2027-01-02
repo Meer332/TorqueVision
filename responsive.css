@@ -227,3 +227,24 @@ html, body { width: 100%; overflow-x: hidden; }
  .pedalButton.verticalPedal,.right-panel.manualMode .pedalButton.verticalPedal{height:clamp(82px,14dvh,126px);min-height:0;}
  .right-panel.manualMode .pedalButton[data-pedal="clutch"]{min-height:0;}
 }
+
+/* Expansion controls and compact telemetry stay in the scrollable garage column. */
+#garageSearch{display:block;width:100%;background:#141a21;color:#e4f0fa;border:1px solid #53616f;border-radius:6px;padding:7px 8px;font:12px Arial,sans-serif;margin:0 0 6px;}
+#garageSearch::placeholder{color:#9aaab7;}
+#specSource{font-size:10px;color:#8cd2ff;overflow-wrap:anywhere;}
+#specSource[hidden],#evTelemetry[hidden],#clutchPedal[hidden],#regenButton[hidden]{display:none!important;}
+.telemetryCard .pitActions{display:flex;gap:4px;margin-top:6px;}
+.pitActions button,.regenControl{min-height:30px;border:1px solid #5f6971;background:#1c252c;color:#eef5f7;border-radius:6px;font:bold 10px Arial,sans-serif;padding:5px 6px;touch-action:manipulation;cursor:pointer;}
+.pitActions button{flex:1;}
+.pitActions button:disabled,.transmissionMode:disabled{opacity:.5;cursor:default;}
+.stats p.telemetryHint{display:block;font:10px/1.4 Arial,sans-serif;margin-top:5px;color:#a0aeb7;}
+.regenControl{grid-column:1/-1;min-height:36px;background:#10392c;border-color:#49cfa0;color:#c0ffe6;min-width:0;}
+@media(max-height:650px) and (orientation:landscape),(max-width:1050px) and (orientation:landscape){
+ #garageSearch{padding:5px;font-size:10px;margin-bottom:4px;}
+ .regenControl{min-height:27px;}
+ .pitActions button{font-size:9px;min-height:25px;padding:3px;}
+}
+@media(max-width:800px) and (orientation:portrait){
+ .regenControl{grid-column:1;grid-row:2;min-height:0;}
+ .telemetryCard{grid-column:1/-1;}
+}

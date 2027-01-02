@@ -80,7 +80,7 @@ function updateGauges(now){
 
 function updateShiftLights(force=false){
 
-    const percent = force ? 1 : rpm / maxRPM;
+    const percent = force ? 1 : car.ev?Math.max(0,sim.powerKW)/(car.hp*.7457):rpm / maxRPM;
     document.querySelectorAll(".shiftLights .led").forEach((light,i,all)=>{
         const threshold = .48 + i / Math.max(1, all.length-1) * .49;
         const on = percent >= threshold;
@@ -102,7 +102,7 @@ function animate(now){
 
 updateMiniArc(
     "tempArcMini",
-    ((coolantTemp-20)/100)*100
+    ((coolantTemp-20)/(car.ev?55:100))*100
 );
 
 updateMiniArc(
@@ -112,14 +112,14 @@ updateMiniArc(
 
 updateMiniArc(
     "voltArc",
-    ((batteryVoltage-12)/3)*100
+    car.ev?Math.min(100,sim.regenKW/(car.hp*.7457*.26)*100):((batteryVoltage-12)/3)*100
 );
 
 updateMiniNeedle("fuelNeedle", fuelLevel);
 
 updateMiniNeedle(
     "tempNeedle",
-    ((coolantTemp - 20) / 100) * 100
+    ((coolantTemp - 20) / (car.ev?55:100)) * 100
 );
 
 updateMiniNeedle(
@@ -129,7 +129,7 @@ updateMiniNeedle(
 
 updateMiniNeedle(
     "voltNeedle",
-    ((batteryVoltage - 12) / 3) * 100
+    car.ev?Math.min(100,sim.regenKW/(car.hp*.7457*.26)*100):((batteryVoltage - 12) / 3) * 100
 );
 
     // 20–1200 °C: live calibrated brake temperature meter with a fixed high-temperature band.

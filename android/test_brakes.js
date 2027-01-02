@@ -14,4 +14,4 @@ for(const c of Object.values(cars)){
  assert(Math.abs(stop(100/P.KMH,30).brakeTemp-stop(100/P.KMH,120).brakeTemp)<1,c.name+" dt");
  console.log(c.name,normal.brakeTemp.toFixed(1)+"°C after 100–0",warm.toFixed(1)+"°C after faster stop");
 }
-console.log("PASS: brake heat, cooling, stationary and coasting checks for all 33 cars.");
+console.log("PASS: brake heat, cooling, stationary and coasting checks for all 50 cars.");

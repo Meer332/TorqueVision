@@ -115,10 +115,10 @@ try:
             pointer:needles.length===2&&needles.every(n=>getComputedStyle(n).display!=='none'&&n.getBoundingClientRect().height>5),
             calibration,style:[c.dataset.instrument,c.dataset.needle,c.dataset.tickStyle,c.dataset.finish,speedScale.sweep,rpmScale.sweep].join(':')}
         });""")
-        assert len(themes)==33 and len(set(t["car"] for t in themes))==33 and len(set(t["style"] for t in themes))==33,themes
+        assert len(themes)==50 and len(set(t["car"] for t in themes))==50 and len(set(t["style"] for t in themes))==50,themes
         assert all(t["spec"] and t["pointer"] and t["calibration"] and t["interior"]==t["name"] and t["art"] for t in themes),[(t["name"],t["interior"],t["art"]) for t in themes]
         if w==873:
-            assert len(set(t["wheelHash"] for t in themes))==33 and len(set(t["sceneHash"] for t in themes))==33, "Interiors not individually rendered"
+            assert len(set(t["wheelHash"] for t in themes))==50 and len(set(t["sceneHash"] for t in themes))==50, "Interiors not individually rendered"
         # Test the interior view switch without changing the simulation state.
         execute("document.getElementById('cabinToggle').click()")
         assert execute("return !CabinView.enabled && document.getElementById('cabinWheelFrame').hidden && document.getElementById('cabinCanvas').hidden")
@@ -128,7 +128,7 @@ try:
         # Verify mode menu changes both simulator and active cluster, preserving car theme.
         for mode in ["Race","Sport+","Sport","Comfort","Eco"]:
             result=execute("const m="+json.dumps(mode)+";[...document.querySelectorAll('.mode')].find(b=>b.textContent.trim()===m).click();return {mode:driveMode,cabin:CabinView.mode,label:document.querySelector('.modeText').textContent,car:document.querySelector('.cluster').dataset.car}")
-            assert result["mode"]==mode and result["cabin"]==mode and result["car"]=="tata-nexon-turbo",result
+            assert result["mode"]==mode and result["cabin"]==mode and result["car"]=="gordon-murray-t-50",result
         # Test the real needle transform for known values, with the simulation not advancing.
         check=execute("""const s=speedScale,r=rpmScale;const old=[speed,rpm,displayedSpeed,displayedRPM];
           speed=displayedSpeed=s.max*.45;rpm=displayedRPM=r.max*.67;updateGauges(performance.now());
@@ -144,7 +144,7 @@ try:
             time.sleep(.55)
             assert execute("return Math.abs(CabinView.steering)<2")
             preview=root/"android/build/previews";preview.mkdir(exist_ok=True)
-            for name in ["Ferrari SF90","Porsche GT3 RS","Ford Mustang GT","Lamborghini Huracan","McLaren 720S","BMW M4 CSL","Maruti Suzuki Swift","Tata Nexon Turbo"]:
+            for name in ["Ferrari SF90","Porsche GT3 RS","Ford Mustang GT","Lamborghini Huracan","McLaren 720S","BMW M4 CSL","Maruti Suzuki Swift","Tata Nexon Turbo","Rimac Nevera","Lexus LFA","Gordon Murray T.50"]:
                 execute("const el=document.getElementById('carSelect');el.value="+json.dumps(name)+";el.dispatchEvent(new Event('change'));")
                 time.sleep(.15)
                 png=request(pre+"/screenshot")
@@ -156,9 +156,19 @@ try:
               width:rect.width,height:rect.height,bottom:rect.bottom};
             sim.brakeTemp=old;renderEngine();return result;""")
         assert result["value"]=="800°C" and result["warning"]=="hot" and result["width"]>25 and result["bottom"]<=h+1,result
-        # Garage must include 33 working selections; changing car resets simulation state.
+        # Verify new EV powertrain UI and simulated pit service.
+        execute("const el=document.getElementById('carSelect');el.value='Rimac Nevera';el.dispatchEvent(new Event('change'));")
+        assert execute("return car.ev && document.getElementById('transmissionMode').disabled && document.getElementById('clutchPedal').hidden && !document.getElementById('regenButton').hidden && document.getElementById('fuelLabel').textContent==='Charge'")
+        execute("document.getElementById('regenButton').click();sim.fuel=63;updateTelemetry(true);document.getElementById('pitService').click();")
+        assert execute("return sim.regenLevel===3 && sim.fuel===100 && document.getElementById('pitService').textContent==='Recharge'")
+        execute("sim.run={active:false,t:9,m:402.336,sprint:2.5,quarter:9,mode:driveMode,mixed:false};updateTelemetry(true);")
+        assert execute("return document.getElementById('run100').textContent==='2.50 s' && Number.isFinite(personalBests[car.name+'|'+driveMode].quarter)")
+        execute("const g=document.getElementById('garageSearch');g.value='Lexus';g.dispatchEvent(new Event('input'));")
+        assert execute("return [...document.getElementById('carSelect').options].some(o=>o.value==='Lexus LFA') && document.getElementById('carSelect').options.length<50")
+        execute("const g=document.getElementById('garageSearch');g.value='';g.dispatchEvent(new Event('input'));")
+        # Garage must include 50 working selections; changing car resets simulation state.
         count=execute("return document.querySelectorAll('#carSelect option').length")
-        assert count==33,count
+        assert count==50,count
         execute("const el=document.getElementById('carSelect');el.value='Maruti Suzuki Swift';el.dispatchEvent(new Event('change'));")
         assert execute("return currentTopSpeed===165 && speed===0 && gear==='N' && car.name==='Maruti Suzuki Swift'")
         execute("document.getElementById('startStop').click()")
@@ -170,9 +180,9 @@ try:
         let hash=2166136261,rms=0;for(let i=0;i<out.length;i++){rms+=out[i]*out[i];hash=Math.imul(hash^Math.round(out[i]*32767),16777619);}
         stats.push({name,rms:Math.sqrt(rms/out.length),hash:hash>>>0});
       }done(stats);})().catch(e=>done({error:String(e)}));""","args":[]})
-    assert isinstance(rendered,list) and len(rendered)==33,rendered
-    assert len(set(a["hash"] for a in rendered))==33 and all(.02<a["rms"]<1 for a in rendered),rendered
-    print("PASS: all 33 audio waveforms rendered with Web Audio.",flush=True)
+    assert isinstance(rendered,list) and len(rendered)==50,rendered
+    assert len(set(a["hash"] for a in rendered))==50 and all(.02<a["rms"]<1 for a in rendered),rendered
+    print("PASS: all 50 audio waveforms rendered with Web Audio.",flush=True)
     # Validate the exact JavaScript bridge selection and parameter flow without assuming
     # a desktop browser can instantiate Android's AudioTrack. Native PCM is tested on JVM.
     request(pre+"/goog/cdp/execute",{"cmd":"Page.addScriptToEvaluateOnNewDocument","params":{"source":"""

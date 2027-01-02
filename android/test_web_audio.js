@@ -12,10 +12,12 @@ class MockContext{
 }
 const button={textContent:"",title:"",setAttribute(){}};
 const context=vm.createContext({window:{AudioContext:MockContext},document:{getElementById:()=>button},console,performance});
-const source=fs.readFileSync(path.join(root,"audio-profiles.js"),"utf8")+fs.readFileSync(path.join(root,"sounds.js"),"utf8");
+const source=fs.readFileSync(path.join(root,"expansion.js"),"utf8")+fs.readFileSync(path.join(root,"audio-profiles.js"),"utf8")+fs.readFileSync(path.join(root,"sounds.js"),"utf8");
 vm.runInContext(source+"\nlet engineOn=true;let car={name:'Ferrari SF90',idle:900,redline:8500};let sim={rpm:900,throttle:0,shift:0};let driveMode='Race';",context);
 assert(vm.runInContext("EngineAudio.start(car.name)",context));
 assert(vm.runInContext("EngineAudio.running && EngineAudio.backend==='web' && !EngineAudio.error",context));
 vm.runInContext("EngineAudio.context.currentTime=1;EngineAudio.update(sim,car,driveMode,true);EngineAudio.muteToggle();EngineAudio.muteToggle();EngineAudio.stop();",context);
 assert(vm.runInContext("!EngineAudio.running",context));
+vm.runInContext("car={name:'Rimac Nevera',idle:0,redline:16500,ev:true};sim={rpm:8000,throttle:.8,shift:0,regenKW:0};EngineAudio.start(car.name);EngineAudio.context.currentTime=2;EngineAudio.update(sim,car,driveMode,true);",context);
+assert(vm.runInContext("EngineAudio.running && EngineAudio.profile.induction==='electric' && !EngineAudio.error",context));
 console.log("PASS: Web Audio gain-node startup, engine updates, mute and stop.");

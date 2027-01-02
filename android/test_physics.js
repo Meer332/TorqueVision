@@ -10,7 +10,7 @@ function sprint(c,hz=60){
     assert(s.v*3.6>=100,c.name+" failed to reach 100");
     return {t,s};
 }
-assert.equal(catalogue.length,33);
+assert.equal(catalogue.length,50);
 for(const c of Object.values(cars)){
     const {t,s}=sprint(c);
     assert(t>=c.seconds100*.80 && t<=c.seconds100*1.25,c.name+" sprint "+t);
@@ -28,14 +28,14 @@ for(const c of Object.values(cars)){
     assert.equal(P.select(full,"R"),false);
     assert.equal(P.select(full,"P"),false);
     const stopped=P.fresh(c,true);
-    tick(stopped,c,race,2);assert.equal(stopped.v,0);assert(stopped.rpm>c.idle);
+    tick(stopped,c,race,2);assert.equal(stopped.v,0);assert(c.ev?stopped.rpm===0:stopped.rpm>c.idle);
     P.select(stopped,"R");tick(stopped,c,race,15);assert(stopped.v*3.6<=36.01 && stopped.v>2);
     const clutch=P.fresh(c,true);P.select(clutch,"D");tick(clutch,c,{engineOn:true,mode:"Race",clutch:true},1);
-    tick(clutch,c,{...race,clutch:true},3);assert.equal(clutch.v,0);
+    tick(clutch,c,{...race,clutch:true},3);assert(c.ev?clutch.v>0:clutch.v===0);
     assert(Math.abs(sprint(c,30).t-sprint(c,120).t)<.06,c.name+" frame-rate variance");
 }
 const f=cars["Ferrari SF90"], swift=cars["Maruti Suzuki Swift"];
 assert(sprint(f).t<4&&sprint(swift).t>10);
 const eco=P.fresh(f,true);P.select(eco,"D");tick(eco,f,{...race,mode:"Eco"},2);
 const hard=P.fresh(f,true);P.select(hard,"D");tick(hard,f,race,2);assert(eco.v<hard.v);
-console.log("PASS — all 33 vehicle profiles, coasting, braking, reverse/park interlock, clutch, top speed and 30/120 Hz consistency.");
+console.log("PASS — all 50 vehicle profiles, coasting, braking, reverse/park interlock, clutch, top speed and 30/120 Hz consistency.");

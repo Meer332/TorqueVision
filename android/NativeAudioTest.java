@@ -18,20 +18,21 @@ public final class NativeAudioTest {
         while((row=r.readLine())!=null){
             String[] a=row.split("\t");
             EngineSynth.Profile p=new EngineSynth.Profile(Integer.parseInt(a[1]),a[2],a[3],Double.parseDouble(a[4]),Double.parseDouble(a[5]),Double.parseDouble(a[6]),Double.parseDouble(a[7]),Double.parseDouble(a[8]),Double.parseDouble(a[9]),Double.parseDouble(a[10]),Double.parseDouble(a[11]),Double.parseDouble(a[12]),Double.parseDouble(a[13]),Double.parseDouble(a[14]),Double.parseDouble(a[15]),Double.parseDouble(a[16]));
+            boolean electric=p.layout.equals("electric");
             double previous=1.0;
             for(int i=0;i<MODE.length;i++){
                 EngineSynth s=new EngineSynth(p);
-                double idle=sample(s,new EngineSynth.Frame(p.idle,0,MODE[i],MODE[i],MODE[i],MODE[i],false,false),hashes,i==0);
-                if(idle<.019||idle>.45)throw new AssertionError(a[0]+" Idle RMS "+idle);
-                double rev=sample(s,new EngineSynth.Frame(p.redline*.68,.8,MODE[i],MODE[i],MODE[i],MODE[i],false,false),hashes,false);
-                if(rev<=idle||rev>=.75||rev>=previous)throw new AssertionError(a[0]+" Mode RMS "+rev+" prev "+previous);
+                double idle=sample(s,new EngineSynth.Frame(p.idle,0,MODE[i],MODE[i],MODE[i],MODE[i],false,false),hashes,i==0&&!electric);
+                if(electric?idle>.002:(idle<.019||idle>.45))throw new AssertionError(a[0]+" Idle RMS "+idle);
+                double rev=sample(s,new EngineSynth.Frame(p.redline*.68,.8,MODE[i],MODE[i],MODE[i],MODE[i],false,false),hashes,electric&&i==0);
+                if(rev<.025||rev<=idle||rev>=.75||rev>=previous)throw new AssertionError(a[0]+" Mode RMS "+rev+" prev "+previous);
                 previous=rev;
                 double muted=sample(s,new EngineSynth.Frame(p.idle,0,MODE[i],MODE[i],MODE[i],MODE[i],true,false),hashes,false);
                 if(muted>.002)throw new AssertionError(a[0]+" mute "+muted);
             }
             count++;System.out.println(a[0]+" native idle/rev/modes/mute OK");
         }
-        if(count!=33||hashes.size()!=33)throw new AssertionError("Native profiles "+count+" unique "+hashes.size());
-        System.out.println("PASS: 33 distinct native PCM engines, audible idle/revs, five volume modes and mute.");
+        if(count!=50||hashes.size()!=50)throw new AssertionError("Native profiles "+count+" unique "+hashes.size());
+        System.out.println("PASS: 50 distinct native PCM profiles, combustion idle and EV silence at rest, audible revs, five modes and mute.");
     }
 }

@@ -51,5 +51,18 @@ const cars=Object.fromEntries(fallbackCatalogue.map(([group,name,oldHP,oldTorque
       manufacturer:spec,estimates};
     return [name,TorquePhysics.configure(raw)];
 }));
+const expansionData=typeof module!=="undefined"?require("./expansion").ExpandedVehicles:ExpandedVehicles;
+const expansionColors=typeof module!=="undefined"?require("./expansion").ExpandedLooks:ExpandedLooks;
+for(const row of expansionData){
+ const [name,trim,engine,power,unit,torque,kg,kph,sprint,gears,idle,redline,brake,shiftTime,battery,verified,source,note]=row;
+ const fmt=(n)=>n.toLocaleString("en-US",{maximumFractionDigits:2});
+ const mark=(key,value)=>verified.includes(key)?value:"~"+value;
+ const hp=unit==="PS"?power*735.49875/745.6998715822702:power;
+ const estimates=["p","t","w","v","s","g"].filter(key=>!verified.includes(key)).map(key=>({p:"power",t:"torque",w:"weight",v:"speed",s:"0–100",g:"gear count"})[key]);
+ const transmission=battery?(gears===2?"2-speed rear drive":"Single-speed electric drive"):name==="Lexus LFA"?"6-speed ASG":name==="Pagani Huayra Roadster BC"?"7-speed AMT":name==="Aston Martin Valkyrie"||name==="Mercedes-Benz CLK GTR"?gears+"-speed sequential":gears+"-speed manual";
+ const manufacturer={displayName:name,trim,engine,power,unit,powerText:mark("p",fmt(power)+" "+unit),torqueText:mark("t",fmt(torque)+" Nm"),torque,weightText:mark("w",fmt(kg)+" kg"),kg,speedText:mark("v",fmt(kph)+" km/h"),kph,sprint,gears,transmission,redline:name==="Gordon Murray T.50"||name==="Lexus LFA"||name==="Porsche Carrera GT"?redline:null,notes:note+(battery?" Battery: "+battery+" kWh (simulation capacity).":""),source,estimatedSprint:!verified.includes("s"),expansion:true};
+ const raw={group:battery?"Electric vehicles":"Rare & classic",name,hp,torque,weight:kg,topSpeed:kph,idle,redline,seconds100:sprint,gears,brake,shiftTime,color:expansionColors[name][0][3],manufacturer,estimates:estimates.map(v=>v+" (estimated)"),ev:battery>0,batteryKWh:battery};
+ cars[name]=TorquePhysics.configure(raw);
+}
 const catalogue=Object.values(cars).map(c=>[c.group,c.name,c.hp,c.torque,c.weight,c.topSpeed,c.idle,c.redline,c.seconds100,c.gears,c.brake,c.shiftTime,c.color]);
 if(typeof module!=="undefined")module.exports={catalogue,cars};

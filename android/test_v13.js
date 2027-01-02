@@ -28,6 +28,9 @@ for(const name of names){
    const s=P.fresh(c,true);P.select(s,"D");step(s,c,{engineOn:true,mode,throttle:true},2);return s.v*3.6;
  });
  for(let i=1;i<speeds.length;i++)assert(speeds[i]<speeds[i-1],name+" drive modes "+speeds);
+ if(c.ev){
+  const ev=P.fresh(c,true);P.select(ev,"D");assert.equal(P.setManual(ev,true),false);assert.equal(P.shiftManual(ev,c,1),false);assert(c.ratios.length<=2);continue;
+ }
  const s=P.fresh(c,true);P.select(s,"D");P.setManual(s,true);
  const drive={engineOn:true,mode:"Race",throttle:true};
  step(s,c,drive,15);
@@ -43,11 +46,11 @@ for(const name of names){
  step(lug,c,drive,2);step(normal,c,drive,2);assert(lug.v<normal.v,name+" gear torque effect");
  console.log(name,speeds.map(x=>x.toFixed(1)).join(" / "),theme.style,theme.layout,p.cylinders,p.induction);
 }
-assert.equal(waveHashes.size,33);
-assert.equal(cockpitHashes.size,33);
-assert.equal(analogHashes.size,33);
-console.log("PASS: 33 distinct analogue designs, 66 calibrated scales.");
+assert.equal(waveHashes.size,50);
+assert.equal(cockpitHashes.size,50);
+assert.equal(analogHashes.size,50);
+console.log("PASS: 50 distinct analogue designs, 100 calibrated scales.");
 assert.equal(Object.keys(SoundModes).length,5);
 assert.equal(new Set(Object.values(SoundModes).map(x=>x.volume)).size,5);
 assert.equal(new Set(Object.values(ModeLooks).map(x=>x.color)).size,5);
-console.log("PASS: 33 unique engine waveforms, 33 unique cockpit combinations, all 165 car/drive-mode combinations and manual transmission.");
+console.log("PASS: 50 unique engine/motor waveforms, 50 unique cockpit combinations, all 250 car/drive-mode combinations and manual transmission.");

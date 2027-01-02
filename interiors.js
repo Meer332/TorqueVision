@@ -1,6 +1,7 @@
 /* TorqueVision 1.5: original, individually configured cockpit artwork.
    Canvas-rendered offline; no OEM photographs, logos or dashboard replicas. */
 const InteriorProfiles=Object.freeze({
+ ...(typeof module!=="undefined"?require("./expansion").ExpandedCabins:ExpandedCabins),
  // dash architecture, wheel, spokes, vent form, console, skin, main leather, lower trim, metal, stitch, wheel wrap, windshield rake
  "Ferrari SF90":["sculpted","flat",3,"blade","bridge","carbon","#271b1c","#6b2528","#99989b","#ed4044","alcantara",.40],
  "Bugatti Chiron":["arch","round",4,"capsule","spine","leather","#2b3036","#a17754","#c4ad8c","#e1bb90","twoTone",.32],

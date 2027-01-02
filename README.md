@@ -60,3 +60,10 @@ A simulated brake-disc temperature gauge estimates front brake heat from frictio
 ## v1.7.1 — Vertical progressive pedals
 - Hold and slide the accelerator or brake upwards for more pressure, downwards for less. Fill grows from bottom to top; release returns the pedal to 0%.
 - Side-by-side brake (left) and accelerator (right) with taller touch targets; the clutch remains a momentary button.
+
+## v2.0.0 — Electric and collector expansion
+- 50 cars: original 33 PDF-spec vehicles plus 8 battery-electric vehicles and 9 rare/classic cars.
+- Electric drivetrains: direct drive (Taycan uses two automatic gears), regenerative braking levels 0–3, battery state of charge, power/energy/regen and pack-temperature instrumentation, battery power derating, friction-brake heat and fade. No petrol idle or manual clutch on battery-electric cars.
+- Original 50 individually styled clusters, cabins and engine/motor sound profiles. Synthesis is not a recording of the real vehicle.
+- Garage search, automatic simulated 0–100 km/h and quarter-mile timing, best times stored locally per car and mode, peak speed, drive power, and stopped P/N pit service (refuel or recharge/reset thermal readings).
+- Expansion reference links and explicit estimates are in `expansion.js`; figures with ~ are gameplay estimates, not manufacturer-certified. Tire and battery physics remain approximations.

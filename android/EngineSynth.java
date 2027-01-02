@@ -12,9 +12,9 @@ public final class EngineSynth {
         final int delayA,delayB;
         Profile(int cylinders,String layout,String induction,double body,double rasp,double uneven,double resonance,double boost,double idle,double redline,
                 double litres,double pipe,double muffle,double intake,double overrun,double hybrid) {
-            this.cylinders=Math.max(3,Math.min(16,cylinders));this.layout=layout;this.induction=induction;
+            this.cylinders=Math.max(layout.equals("electric")?1:3,Math.min(16,cylinders));this.layout=layout;this.induction=induction;
             this.body=clip(body,0,1);this.rasp=clip(rasp,0,1);this.uneven=clip(uneven,0,.3);this.resonance=clip(resonance,80,500);this.boost=clip(boost,0,1);
-            this.idle=clip(idle,500,1600);this.redline=clip(redline,3000,12000);
+            this.idle=clip(idle,layout.equals("electric")?0:500,1600);this.redline=clip(redline,3000,24000);
             this.litres=clip(litres,.6,9);this.pipe=clip(pipe,.4,2);this.muffle=clip(muffle,0,1);this.intake=clip(intake,0,1);this.overrun=clip(overrun,0,1);this.hybrid=clip(hybrid,0,1);
             delayA=(int)(this.pipe*RATE*2/343);delayB=(int)(delayA*(1.22+this.uneven*.5));
             // Separate pressure pulse trains: cross-plane V8 banks have unequal
@@ -52,7 +52,7 @@ public final class EngineSynth {
         final double rpm,load,modeVolume,open,whine,pops;
         final boolean muted,shift;
         Frame(double rpm,double load,double modeVolume,double open,double whine,double pops,boolean muted,boolean shift) {
-            this.rpm=clip(rpm,0,12000);this.load=clip(load,0,1);this.modeVolume=clip(modeVolume,0,1);this.open=clip(open,0,1);
+            this.rpm=clip(rpm,0,24000);this.load=clip(load,0,1);this.modeVolume=clip(modeVolume,0,1);this.open=clip(open,0,1);
             this.whine=clip(whine,0,1);this.pops=clip(pops,0,1);this.muted=muted;this.shift=shift;
         }
     }
@@ -82,15 +82,41 @@ public final class EngineSynth {
     private double noise(){random=1664525*random+1013904223;return random/(double)Integer.MAX_VALUE;}
     private double wave(double[] a,double ph){double pos=ph*TABLE;int i=(int)pos;double f=pos-i;return a[i%TABLE]*(1-f)+a[(i+1)%TABLE]*f;}
     private void configure(Profile p){
-        current=p;java.util.Arrays.fill(pipeA,0);java.util.Arrays.fill(pipeB,0);
+        current=p;rpm=0;load=0;java.util.Arrays.fill(pipeA,0);java.util.Arrays.fill(pipeB,0);
         double fundamental=343/(4*p.pipe);
         chest.tune(clip(fundamental*2.0,110,420),.72+p.body*.9);
         formant.tune(clip(p.resonance*(1.25+p.rasp*.4),180,1000),1.0+p.rasp*.8);
         tail.tune(clip(fundamental*5.1+120,300,1300),1.15);
         exhaustLP=dc=inletLP=inletDC=0;
     }
+    // Independent EV audio path: motor rotation/electromagnetic orders and
+    // inverter harmonics. No firing pulses, combustion idle, shift pops or exhaust.
+    private void renderElectric(Profile p,Frame f,short[] output){
+        double targetVolume=(f.muted?0:focusGain)*Math.sqrt(f.modeVolume);
+        double targetRPM=f.rpm,targetLoad=f.load;
+        for(int i=0;i<output.length;i++){
+            rpm+=(targetRPM-rpm)*.0007;load+=(targetLoad-load)*.00085;
+            volume+=(targetVolume-volume)*.0018;
+            double n=noise(),fraction=clip(rpm/p.redline,0,1);
+            airLP+=.012*(n-airLP);airSlow+=.006*(airLP-airSlow);
+            double activation=clip(fraction*18,0,1);
+            // Different motor count, inverter frequency and harmonics for each EV.
+            double orderHz=Math.max(18,rpm/60*(2.2+p.body*2.1+p.cylinders*.23));
+            phase+=orderHz/RATE;phase-=Math.floor(phase);
+            whinePhase+=(330+p.resonance*.85+fraction*(1300+p.boost*1800))/RATE;whinePhase-=Math.floor(whinePhase);
+            motorPhase+=(orderHz*1.503+p.resonance*.18)/RATE;motorPhase-=Math.floor(motorPhase);
+            double order=TAU*phase,inv=TAU*whinePhase;
+            double motor=(Math.sin(order)+(.16+p.rasp*.30)*Math.sin(order*2)+(.09+p.body*.17)*Math.sin(order*3))*(.11+.18*load+.13*fraction)*(1-p.muffle*.38);
+            double harmonic=(Math.sin(inv)+.16*Math.sin(inv*2))*p.boost*(.014+.072*load+.02*fraction)*f.whine;
+            double gearbox=Math.sin(motorPhase*TAU)*(.017+p.body*.025)*fraction;
+            double road=(airLP-airSlow)*(.05+.19*fraction)*p.intake+n*.007*fraction;
+            double sample=(motor+harmonic+gearbox+road)*activation*volume;
+            output[i]=(short)Math.round(clip(sample/(1+.30*Math.abs(sample)),-.94,.94)*32767);
+        }
+    }
     public void render(short[] output){
         Profile p=profile;Frame f=frame;if(p!=current)configure(p);
+        if(p.layout.equals("electric")){renderElectric(p,f,output);return;}
         double targetRpm=Math.max(p.idle*.9,f.rpm),targetLoad=f.load*(f.shift?.22:1);
         double targetVolume=(f.muted?0:focusGain)*(.32+.68*Math.sqrt(f.modeVolume));
         boolean supercharged=p.induction.equals("supercharged"),turbocharged=p.induction.equals("turbo");

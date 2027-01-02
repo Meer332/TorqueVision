@@ -1,6 +1,8 @@
 /* Car-specific procedural engine acoustics. Representative/inspired, not recordings.
    [cylinders, layout, induction, exhaust body, rasp, uneven pulses, resonance Hz, turbo/whine] */
+const acousticExpansion=typeof module!=="undefined"?require("./expansion").ExpandedAcoustics:ExpandedAcoustics;
 const EngineProfiles = Object.freeze({
+ ...Object.fromEntries(Object.entries(acousticExpansion).map(([name,p])=>[name,p.slice(0,8)])),
  "Ferrari SF90":                 [8,"flatV","turbo",.66,.86,.035,340,.64],
  "Bugatti Chiron":               [16,"W","turbo",.98,.40,.07,165,.90],
  "Koenigsegg Jesko":             [8,"flatV","turbo",.80,.94,.055,265,.95],
@@ -39,6 +41,7 @@ const EngineProfiles = Object.freeze({
 // from the supplied reference; pipe, muffler, intake and overrun coefficients
 // are intentionally estimated sound-design parameters, not measured OEM audio.
 const AcousticProfiles=Object.freeze({
+ ...Object.fromEntries(Object.entries(acousticExpansion).map(([name,p])=>[name,p.slice(8)])),
  // displacement L, effective exhaust path m, muffling 0–1, intake presence,
  // overrun/exhaust character, hybrid motor presence
  "Ferrari SF90":[4.0,.81,.32,.74,.83,.38],
@@ -92,6 +95,10 @@ function engineProfile(name){
 // and intake waveforms prevent a single sine wave / generic pitch-shifted loop sound.
 function firingWave(p,layer="exhaust",count=64){
     const real=new Float32Array(count+1),imag=new Float32Array(count+1);
+    if(p.induction==="electric"){
+      real[1]=.65;real[2]=.12+p.body*.19;imag[3]=.06+p.rasp*.23;real[4]=p.boost*.14;imag[5]=p.resonance/5000;real[7]=p.muffle*.09;
+      return {real,imag};
+    }
     const width=layer==="intake"?.044:.024+(1-p.rasp)*.022+p.muffle*.009;
     for(let h=1;h<=count;h++){
         const pulseWidth=Math.exp(-h*width);

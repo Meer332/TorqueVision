@@ -1,6 +1,8 @@
 /* Original, car-inspired cockpit designs. Each profile has its own combination of
    dial/frame geometry, scale treatment, visual layout, colours, and readout style. */
+const lookExpansion=typeof module!=="undefined"?require("./expansion").ExpandedLooks:ExpandedLooks;
 const ClusterProfiles=Object.freeze({
+ ...Object.fromEntries(Object.entries(lookExpansion).map(([name,p])=>[name,p[0]])),
  // title, style, layout, palette, background face, bezel, ticks, number font, decoration
  "Ferrari SF90":["ROSSA · STRADA","instrument","tach","#ff4747","#181315","#a52c32","white","tech","edge"],
  "Bugatti Chiron":["ATLANTIC · GRAND TOUR","heritage","dual","#60b7ff","#172334","#8fabbc","#e5ecff","serif","double"],
@@ -39,6 +41,7 @@ const ClusterProfiles=Object.freeze({
 /* Each car has its own physical needle, scale sweep and dial face treatment.
    Values describe original simulation artwork, not OEM instrument specifications. */
 const AnalogSpecs=Object.freeze({
+ ...Object.fromEntries(Object.entries(lookExpansion).map(([name,p])=>[name,p[1]])),
  // speed sweep, RPM sweep, needle, tick treatment, surface, speed label spacing, RPM label spacing
  "Ferrari SF90":[250,290,"spear","blade","sunburst",50,1000],
  "Bugatti Chiron":[270,260,"chrome","fine","ivory",50,1000],

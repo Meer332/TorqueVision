@@ -195,3 +195,12 @@ html, body { width: 100%; overflow-x: hidden; }
  .stats p{font-size:9px;line-height:1.35;}
  .specTrim,.specDetails,.specDetails p{font-size:9px!important;}
 }
+/* Keep desktop driving controls visible when the richer manufacturer card
+   grows or its details are expanded. Only the settings column scrolls. */
+@media (min-width:1051px) and (min-height:651px) and (orientation:landscape){
+ #dashboard{height:100dvh;min-height:100dvh;grid-template-rows:minmax(0,1fr);}
+ .left-panel{min-height:0;overflow:auto;scrollbar-width:thin;}
+ .left-panel>*{flex-shrink:0;}
+ .cluster,.right-panel{min-height:0;}
+ .gauge{max-width:min(400px,45dvh);}
+}
